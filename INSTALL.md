@@ -67,7 +67,9 @@ Forge's guard hooks do nothing in projects without `.forge/allowed-paths`, so in
 
 `/forge:init` also adds this repo as a known marketplace in the project's `.claude/settings.json`, so teammates who open the project are offered the Forge plugin automatically.
 
-## 4. Jira
+## 4. Ticket tracker (optional: Jira)
+
+By default Forge keeps tickets as local files in `backlog/` (`tracker.type: "local"` in `.forge/config.json`), so no Jira or GitHub account is needed. To use GitHub Issues instead, run `/forge:init` with `--tracker github` (needs `gh`). To use Jira, run it with `--tracker jira --jira-project KEY` and follow the step below.
 
 Connect Atlassian once: in Claude, Settings > Connectors > Atlassian (or add the Atlassian remote MCP server with `claude mcp add`). Then put your Jira project key in `.forge/config.json` (`jira.projectKey`) and run `/forge:doctor`.
 
