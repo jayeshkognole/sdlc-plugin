@@ -15,17 +15,29 @@ status: draft -> confirmed (human only: type "GO {{KEY}}") -> built -> merged
 Claude may never set "confirmed" or edit confirmed_by / confirmed_at (a hook blocks it).
 -->
 
+## Hypothesis
+<!-- 2-3 sentences: who, what problem, what outcome; confirmed by the human before the Goldfish review -->
+
 ## What Jira asked
 <!-- verbatim summary + link; include comments, attachments and linked issues that matter -->
 
 ## Analysis
 <!-- what is asked, what is ambiguous, impacted areas (files/modules), risks, options with trade-offs, chosen option -->
 
+## Non-goals
+<!-- explicitly out of scope; /forge:go stops if the work drifts into these -->
+
+## Alternatives rejected
+<!-- option - why rejected -->
+
 ## Questions and answers
 <!-- Q1 ... / A1 ... (answered by: name, where: chat | Jira comment) -->
 
 ## Decisions
 <!-- D1 - decision - reason -->
+
+## Goldfish review
+<!-- fresh-context review: date, verdict, findings and how each was resolved (Q/D refs) or accepted by the human -->
 
 ## Acceptance criteria
 <!-- AC1: Given ... When ... Then ...   (each becomes at least one failing test) -->

@@ -5,7 +5,7 @@ description: Go-to-market kit for merged work - release notes and docs (hermes),
 
 # Forge launch
 
-Inputs: merged PRs (`gh pr list --state merged`), their `brainstorm/KEY.md` files, `discovery.md`, and `spec.md` section 12 (GTM notes: positioning, pricing, channels, support model). Ask for anything missing (audience, launch date, channels) one question at a time.
+Inputs: merged PRs (`git log --merges`, `discovery.md`; `gh pr list --state merged` if gh is available), their `brainstorm/KEY.md` files, `discovery.md`, and `spec.md` section 12 (GTM notes: positioning, pricing, channels, support model). Ask for anything missing (audience, launch date, channels) one question at a time.
 
 Work on branch `forge/launch-<name>`; write everything under `gtm/<release-or-feature>/`:
 

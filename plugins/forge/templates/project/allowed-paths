@@ -45,3 +45,10 @@ pyproject.toml
 requirements*.txt
 .gitignore
 .github/workflows/**
+*.config.json
+.stryker*
+node_modules/**
+test-results/**
+playwright-report/**
+coverage/**
+reports/**

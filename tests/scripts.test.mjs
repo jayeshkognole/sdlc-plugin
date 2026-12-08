@@ -109,3 +109,25 @@ test('every Forge skill has a name matching its folder and a description', () =>
 });
 
 test('brainstorm helper', () => assert.match(brainstorm('X-1'), /status: draft/));
+
+test('init creates an executable verify.sh that is human-owned', async () => {
+  const fs = await import('node:fs');
+  const dir = makeProject();
+  const f = path.join(dir, 'verify.sh');
+  assert.ok(fs.statSync(f).mode & 0o100, 'executable');
+  const txt = fs.readFileSync(f, 'utf8');
+  assert.ok(!txt.includes('__FORGE_SCRIPTS__'));
+  assert.ok(txt.includes(path.join(PLUGIN_ROOT, 'scripts')));
+  assert.equal(sh(dir, 'bash', ['-n', f], { allowFail: true }).status, 0, 'valid bash');
+});
+
+test('goldfish reviewer: single read-only agent; brainstorm template has EGM sections', () => {
+  const agent = fs.readFileSync(path.join(PLUGIN_ROOT, 'agents/goldfish.md'), 'utf8');
+  assert.match(agent, /^---\nname: goldfish\n/);
+  assert.match(agent, /^tools: Read, Grep, Glob$/m, 'read-only tools only');
+  const tpl = fs.readFileSync(path.join(PLUGIN_ROOT, 'templates/brainstorm.md'), 'utf8');
+  for (const h of ['## Hypothesis', '## Non-goals', '## Alternatives rejected', '## Goldfish review']) assert.ok(tpl.includes(h), h);
+  assert.ok(fs.readFileSync(path.join(PLUGIN_ROOT, 'templates/spec.md'), 'utf8').includes('## 14. Change log'), 'spec change log');
+  const cfg = JSON.parse(fs.readFileSync(path.join(PLUGIN_ROOT, 'templates/project/config.json'), 'utf8'));
+  assert.equal(cfg.brainstorm.freshReview, 'auto');
+});

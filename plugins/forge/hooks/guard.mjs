@@ -8,6 +8,7 @@ import { readStdinJson, projectDirFrom, forgeEnabled, loadPolicy, loadConfig, cu
 import { checkPathAllowlist } from './core/path-allowlist.mjs';
 import { checkTestProtection } from './core/test-protection.mjs';
 import { checkStatusGuard } from './core/status-guard.mjs';
+import { checkRedFirst } from './core/red-first.mjs';
 import { checkGitGuard } from './core/git-guard.mjs';
 
 export function evaluate(input) {
@@ -21,11 +22,12 @@ export function evaluate(input) {
   };
   const toolName = input.tool_name;
   const toolInput = input.tool_input ?? {};
-  if (toolName === 'Bash') ctx.branch = currentBranch(projectDir);
+  ctx.branch = currentBranch(projectDir);
   return combine([
     checkPathAllowlist(toolName, toolInput, ctx),
     checkTestProtection(toolName, toolInput, ctx),
     checkStatusGuard(toolName, toolInput, ctx),
+    checkRedFirst(toolName, toolInput, ctx),
     checkGitGuard(toolName, toolInput, ctx),
   ]);
 }

@@ -37,3 +37,6 @@ Acceptance criteria:
 ## 11. Operations
 ## 12. GTM notes
 ## 13. Open questions
+
+## 14. Change log
+<!-- append-only, one line per ticket: KEY - date - sections changed - what and why (link brainstorm/KEY.md). Written by /forge:go Stage 9. -->

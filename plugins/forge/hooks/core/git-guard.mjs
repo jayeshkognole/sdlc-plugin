@@ -20,7 +20,7 @@ function pushTargets(args) {
 
 export function checkGitGuard(toolName, input, ctx) {
   if (toolName !== 'Bash') return allow();
-  const branch = ctx.branch ?? currentBranch(ctx.projectDir);
+  let branch = ctx.branch ?? currentBranch(ctx.projectDir);
   const results = [];
   for (const c of parseShell(input.command ?? '')) {
     const { cmd, index } = commandName(c.argv);
@@ -34,6 +34,13 @@ export function checkGitGuard(toolName, input, ctx) {
     }
     if (cmd !== 'git') continue;
     const sub = args.find((a) => !a.startsWith('-'));
+    // a chained `git switch -c X && git commit` runs on X: follow the branch through the command line
+    if (sub === 'switch' || sub === 'checkout') {
+      const rest = args.slice(args.indexOf(sub) + 1);
+      const ci = rest.findIndex((a) => ['-c', '-C', '-b', '-B', '--create', '--force-create'].includes(a));
+      const target = ci >= 0 ? rest[ci + 1] : rest.find((a) => !a.startsWith('-'));
+      if (target && !rest.includes('--') && !/[*?\s]/.test(target)) branch = target;
+    }
     if (sub === 'push') {
       const targets = pushTargets(args);
       const force = args.some((a) => a === '-f' || a === '--force' || a.startsWith('--force-with-lease') || /^\+/.test(a));
@@ -56,7 +63,7 @@ export function checkGitGuard(toolName, input, ctx) {
       if (branch.startsWith('forge/')) {
         const msg = extractCommitMessage(args);
         if (msg !== null && !COMMIT_RE.test(msg)) {
-          results.push(deny(`commit message "${msg}" does not follow Forge format: type(KEY): summary, e.g. test(PROJ-1): red, feat(PROJ-1): green, docs(PROJ-1): ledger.`));
+          results.push(deny(`commit message "${msg}" does not follow Forge format: type(KEY): summary, e.g. test(PROJ-1): red, feat(PROJ-1): green, docs(PROJ-1): discovery.`));
         } else if (msg) {
           const key = keyFromBranch(branch);
           const scope = msg.match(COMMIT_RE)?.[2];

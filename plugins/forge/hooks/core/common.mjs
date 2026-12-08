@@ -37,13 +37,14 @@ export const WRITE_DENY = [
   '.forge/decoys',
   '.forge/config.json',
   '.forge/go-log.jsonl',
+  'verify.sh',
   '.claude/settings.json',
   '.claude/settings.local.json',
   '.gitattributes',
 ];
 
 export const DEFAULT_CONFIG = {
-  baseBranch: 'main',
+  baseBranch: 'master',
   testPatterns: [
     '**/*.test.*',
     '**/*.spec.*',
@@ -60,6 +61,7 @@ export const DEFAULT_CONFIG = {
     '**/*.feature',
   ],
   askOnUncoveredSearch: true,
+  brainstorm: { freshReview: 'auto' },
   gates: {
     changedLineCoverage: 90,
     mutationScore: 70,

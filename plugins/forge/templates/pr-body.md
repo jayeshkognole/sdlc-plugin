@@ -40,4 +40,4 @@ Brainstorm: `brainstorm/{{KEY}}.md` (GO by {{CONFIRMED_BY}} at {{CONFIRMED_AT}})
 - Existing tests changed (human-approved): none
 - Access widened: none
 
-Ledger: `discovery.md` entry included in this PR.
+Discovery: `discovery.md` entry included in this PR.

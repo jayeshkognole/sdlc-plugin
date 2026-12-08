@@ -16,7 +16,7 @@ export function sh(cwd, cmd, args, opts = {}) {
 /** A temp git repo with Forge initialised the way /forge:init does it. */
 export function makeProject({ init = true } = {}) {
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'forge-test-')));
-  sh(dir, 'git', ['init', '-q', '-b', 'main']);
+  sh(dir, 'git', ['init', '-q', '-b', 'master']);
   sh(dir, 'git', ['config', 'user.name', 'Test Human']);
   sh(dir, 'git', ['config', 'user.email', 'human@example.com']);
   sh(dir, 'git', ['config', 'commit.gpgsign', 'false']);

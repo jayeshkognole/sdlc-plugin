@@ -60,6 +60,8 @@ create('.forge/config.json', `${JSON.stringify(config, null, 2)}\n`);
 create('.forge/allowed-paths', tpl('allowed-paths'));
 create('.forge/decoys', tpl('decoys'));
 create('.forge/go-log.jsonl', '');
+create('verify.sh', tpl('verify.sh').replace('__FORGE_SCRIPTS__', HERE));
+if (done.includes('verify.sh')) fs.chmodSync(path.join(projectDir, 'verify.sh'), 0o755);
 
 // 2. Record files
 create('discovery.md', tpl('discovery.md'));

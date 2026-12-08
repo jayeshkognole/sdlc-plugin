@@ -5,7 +5,7 @@ description: Forge router for the spec-driven, test-driven SDLC + GTM workflow. 
 
 # Forge router
 
-Forge = brainstorm -> human GO -> failing tests -> code -> gates -> PR -> ledger -> launch, with every step recorded in Git.
+Forge = brainstorm -> human GO -> failing tests -> code -> gates -> PR -> discovery -> spec sync -> launch, with every step recorded in Git.
 
 `FORGE` below means the Forge plugin root: two folders above this skill's base directory (the SessionStart context also prints it as "Forge scripts: <root>/scripts").
 
@@ -21,10 +21,11 @@ Forge = brainstorm -> human GO -> failing tests -> code -> gates -> PR -> ledger
 | spec approved, mockup missing/draft | `/forge:mockup`; human approves with `APPROVE MOCKUP` |
 | mockup approved, schema missing/draft | `/forge:db`; human approves with `APPROVE SCHEMA` |
 | schema approved, no code | `/forge:scaffold` |
-| user names a Jira key / bug / feature | `/forge:brainstorm KEY` |
+| user describes a bug / feature with no Jira key | `/forge:add-ticket` |
+| user names a Jira key | `/forge:brainstorm KEY` |
 | a ticket is `draft` | continue brainstorm Q&A; remind: human types `GO KEY` |
 | a ticket is `confirmed` | `/forge:go KEY` |
-| PR merged | `/forge:ledger KEY` then `/forge:launch` |
+| PR merged | append discovery update (see /forge:go Stage 8), then `/forge:launch` |
 | e2e regressions | `/forge:watch` |
 | before release / security ticket | `/forge:secure` |
 | permission prompts about paths | `/forge:access` |
