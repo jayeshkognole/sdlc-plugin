@@ -204,6 +204,10 @@ A PR from `/forge:go` needs all of these. Thresholds, ignores and exceptions liv
 
 `./verify.sh [KEY] [--only lint,unit,...]` (created by `/forge:init`, human-owned) runs `scripts/verify.mjs`. It finds the packages (root, `backend/`, `frontend/`, `apps/*`, workspaces) and, for each React / Node / Python package, uses its own scripts or tool config (`lint`, `typecheck` / `check:types`, `build`, Vitest / Jest / pytest with LCOV, ruff, mypy, Stryker, mutmut). Override any command with `verify.commands` and the package list with `verify.packages`. Stale coverage and mutation reports are deleted before each run. Results: `.forge/reports/KEY-gates.md`, logs in `.forge/reports/logs/KEY/`. Exit 0 only if every gate passes.
 
+### Run the gates in CI (no Claude needed)
+
+`/forge:init` copies the verifier into your project (`.forge/verify/`, plain Node scripts) and adds `.github/workflows/forge-verify.yml`, fully commented out so it does nothing until you enable it (remove the leading `# `). `./verify.sh` therefore needs only `bash` and `node`: it behaves the same on a laptop, in CI and on a machine without Claude or Forge installed. Once enabled, make the workflow's `verify` job a required status check in branch protection and nothing merges unless every gate passes. Claude cannot edit `verify.sh`, `.forge/verify/` or the workflow. After upgrading Forge, refresh the copy with `node <forge plugin>/scripts/init-project.mjs --project . --refresh-verify` and commit it.
+
 ## Project files Forge creates
 
 | Path | Purpose |

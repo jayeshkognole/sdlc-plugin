@@ -39,6 +39,8 @@ export const WRITE_DENY = [
   '.forge/config.json',
   '.forge/go-log.jsonl',
   'verify.sh',
+  '.forge/verify/**',
+  '.github/workflows/forge-verify.yml',
   '.claude/settings.json',
   '.claude/settings.local.json',
   '.gitattributes',

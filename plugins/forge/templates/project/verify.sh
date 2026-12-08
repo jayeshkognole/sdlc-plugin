@@ -8,8 +8,14 @@
 # Human-owned: Claude cannot edit this file or .forge/config.json.
 set -u
 cd "$(dirname "$0")"
-# Locate the Forge scripts without any machine-specific path: an explicit FORGE_SCRIPTS wins,
-# then the plugin root Claude exports, then the newest installed Forge in the Claude config dir.
+# Needs only bash and node. Uses the copy of the Forge verifier committed in this repo
+# (.forge/verify/), so it runs the same on a laptop, in CI and on a machine without Claude.
+# Refresh that copy with: node <forge plugin>/scripts/init-project.mjs --project . --refresh-verify
+LOCAL=".forge/verify/scripts/verify.mjs"
+if [ -f "$LOCAL" ]; then
+  exec node "$LOCAL" --project . "$@"
+fi
+# Fallback for older projects: an installed Forge (FORGE_SCRIPTS, plugin root, or Claude config dir).
 find_forge_scripts() {
   local c
   for c in "${FORGE_SCRIPTS:-}" "${CLAUDE_PLUGIN_ROOT:+$CLAUDE_PLUGIN_ROOT/scripts}"; do
@@ -21,7 +27,7 @@ find_forge_scripts() {
   return 1
 }
 FORGE_SCRIPTS="$(find_forge_scripts)" || {
-  echo "Forge scripts not found. Install Forge (./install.sh in the Forge repo) or set FORGE_SCRIPTS=<forge plugin>/scripts." >&2
+  echo "Forge verifier not found (.forge/verify/ is missing). Run: node <forge plugin>/scripts/init-project.mjs --project . --refresh-verify" >&2
   exit 2
 }
 exec node "$FORGE_SCRIPTS/verify.mjs" --project . "$@"

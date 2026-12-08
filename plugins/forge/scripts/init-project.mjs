@@ -80,6 +80,31 @@ create('.forge/go-log.jsonl', '');
 create('verify.sh', tpl('verify.sh'));
 if (done.includes('verify.sh')) fs.chmodSync(path.join(projectDir, 'verify.sh'), 0o755);
 
+// Self-contained copy of the verifier (needs only node), committed so CI works without Forge or Claude.
+const PLUGIN_ROOT = path.resolve(HERE, '..');
+const BUNDLE = ['scripts/verify.mjs', 'scripts/gates.mjs', 'scripts/lib/security.mjs', 'scripts/lib/licences.mjs', 'hooks/core/common.mjs', 'hooks/core/glob.mjs'];
+const refreshVerify = process.argv.includes('--refresh-verify');
+if (refreshVerify || !fs.existsSync(path.join(projectDir, '.forge/verify/VERSION'))) {
+  for (const rel of BUNDLE) {
+    const dest = path.join(projectDir, '.forge/verify', rel);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.copyFileSync(path.join(PLUGIN_ROOT, rel), dest);
+  }
+  const version = JSON.parse(fs.readFileSync(path.join(PLUGIN_ROOT, '.claude-plugin/plugin.json'), 'utf8')).version;
+  fs.writeFileSync(path.join(projectDir, '.forge/verify/VERSION'), `${version}\n`);
+  done.push('.forge/verify/');
+} else kept.push('.forge/verify/');
+create('.github/workflows/forge-verify.yml', tpl('forge-verify.yml'));
+if (refreshVerify) {
+  // replace an old verify.sh that does not know about the bundle
+  const vs = path.join(projectDir, 'verify.sh');
+  if (fs.existsSync(vs) && !fs.readFileSync(vs, 'utf8').includes('.forge/verify/scripts/verify.mjs')) {
+    fs.writeFileSync(vs, tpl('verify.sh'));
+    fs.chmodSync(vs, 0o755);
+    done.push('verify.sh (updated)');
+  }
+}
+
 // 2. Record files
 create('discovery.md', tpl('discovery.md'));
 create('brainstorm/.gitkeep', '');

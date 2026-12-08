@@ -1,0 +1,65 @@
+# Forge verify in CI - DISABLED for now (everything below is commented out, so nothing runs).
+# To enable: remove the leading "# " from every line of the real workflow below (and delete the stub), commit,
+# then in GitHub > Settings > Branches make the "verify" job a required status check so nothing merges unless it passes.
+# Needs no Claude and no Forge install: ./verify.sh uses the copy of the verifier in .forge/verify/.
+# The "Install scanners" step is what verify.sh's secret scan (gitleaks) and SAST (semgrep) need; keep it when you enable this.
+#
+# While disabled this file is a stub that only runs when you start it by hand (Actions > forge-verify > Run workflow),
+# because a workflow file with no active content shows up as a failed run on GitHub.
+# To enable: delete the stub below, then uncomment the real workflow.
+name: forge-verify (disabled)
+on:
+  workflow_dispatch:
+jobs:
+  disabled:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "forge-verify is disabled; see the comments in this file to enable it"
+# ---- real workflow (uncomment) ----
+# name: forge-verify
+# on:
+#   pull_request:
+#   push:
+#     branches: [main]
+# jobs:
+#   verify:
+#     name: verify
+#     runs-on: ubuntu-latest
+#     steps:
+#       - uses: actions/checkout@v4
+#         with:
+#           fetch-depth: 0 # changed-line coverage and mutation testing diff against the base branch
+#       - uses: actions/setup-node@v4
+#         with:
+#           node-version: 22
+#       - uses: actions/setup-python@v5
+#         with:
+#           python-version: '3.12'
+#       - name: Install scanners
+#         env:
+#           GH_TOKEN: ${{ github.token }}
+#         run: |
+#           pip install semgrep pip-audit
+#           gh release download -R gitleaks/gitleaks -p '*linux_x64.tar.gz' -O /tmp/gitleaks.tgz
+#           sudo tar -xzf /tmp/gitleaks.tgz -C /usr/local/bin gitleaks
+#       - name: Install project dependencies
+#         run: |
+#           if [ -f package-lock.json ]; then npm ci; elif [ -f pnpm-lock.yaml ]; then npm i -g pnpm && pnpm i --frozen-lockfile; elif [ -f yarn.lock ]; then yarn --frozen-lockfile; fi
+#           for f in $(git ls-files '*requirements*.txt'); do pip install -r "$f"; done
+#       - name: Install Playwright browsers
+#         run: if [ -d node_modules/@playwright ]; then npx playwright install --with-deps chromium; fi
+#       - name: Verify
+#         env:
+#           BASE_REF: ${{ github.base_ref }}
+#           HEAD_REF: ${{ github.head_ref }}
+#         run: |
+#           [ -n "$BASE_REF" ] && git fetch origin "$BASE_REF":refs/remotes/origin/"$BASE_REF" || true
+#           KEY="$(printf '%s' "$HEAD_REF" | sed -n 's#^forge/\([A-Za-z][A-Za-z0-9_]*-[0-9][0-9]*\).*#\1#p')"
+#           ./verify.sh ${KEY:+"$KEY"}
+#       - name: Upload report
+#         if: always()
+#         uses: actions/upload-artifact@v4
+#         with:
+#           name: forge-verify-report
+#           path: .forge/reports/
+#           if-no-files-found: ignore

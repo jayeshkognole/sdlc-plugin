@@ -119,15 +119,22 @@ test('init creates an executable verify.sh that is human-owned', async () => {
   assert.ok(!txt.includes('__FORGE_SCRIPTS__'));
   assert.ok(!txt.includes('/Users/') && !txt.includes(PLUGIN_ROOT), 'no machine-specific path baked in');
   assert.equal(sh(dir, 'bash', ['-n', f], { allowFail: true }).status, 0, 'valid bash');
-  // portable: finds Forge via FORGE_SCRIPTS or the Claude config dir, and fails clearly when absent
-  const none = sh(dir, 'bash', [f, '--help'], { allowFail: true, env: { ...process.env, HOME: dir, CLAUDE_CONFIG_DIR: path.join(dir, 'nope'), FORGE_SCRIPTS: '', CLAUDE_PLUGIN_ROOT: '' } });
+  // self-contained: the verifier is copied into the project, so only node is needed (CI, no Claude, no Forge install)
+  assert.ok(fs.existsSync(path.join(dir, '.forge/verify/scripts/verify.mjs')));
+  assert.ok(fs.existsSync(path.join(dir, '.forge/verify/hooks/core/common.mjs')));
+  assert.ok(fs.existsSync(path.join(dir, '.github/workflows/forge-verify.yml')));
+  const bare = { ...process.env, HOME: dir, CLAUDE_CONFIG_DIR: path.join(dir, 'nope'), FORGE_SCRIPTS: '', CLAUDE_PLUGIN_ROOT: '', CLAUDE_PROJECT_DIR: '' };
+  const ran = sh(dir, 'bash', [f, '--only', 'nonsense'], { allowFail: true, env: bare });
+  assert.equal(ran.status, 2);
+  assert.match(ran.stderr, /unknown step/, 'the bundled verifier ran with no Forge or Claude present');
+  // an old project without the bundle gets a clear fix
+  fs.rmSync(path.join(dir, '.forge/verify'), { recursive: true });
+  const none = sh(dir, 'bash', [f], { allowFail: true, env: bare });
   assert.equal(none.status, 2);
-  assert.match(none.stderr, /Forge scripts not found/);
-  const cache = path.join(dir, 'cfg/plugins/cache/forge/forge/0.1.0');
-  fs.mkdirSync(path.join(cache, 'scripts'), { recursive: true });
-  fs.writeFileSync(path.join(cache, 'scripts/verify.mjs'), 'console.log("ran-from-cache")');
-  const hit = sh(dir, 'bash', [f], { allowFail: true, env: { ...process.env, HOME: dir, CLAUDE_CONFIG_DIR: path.join(dir, 'cfg'), FORGE_SCRIPTS: '', CLAUDE_PLUGIN_ROOT: '' } });
-  assert.match(hit.stdout, /ran-from-cache/);
+  assert.match(none.stderr, /refresh-verify/);
+  // --refresh-verify restores it
+  sh(dir, 'node', [path.join(PLUGIN_ROOT, 'scripts', 'init-project.mjs'), '--project', dir, '--quiet', '--refresh-verify']);
+  assert.ok(fs.existsSync(path.join(dir, '.forge/verify/scripts/verify.mjs')));
 });
 
 test('goldfish reviewer: single read-only agent; brainstorm template has EGM sections', () => {

@@ -188,3 +188,9 @@ test('TDD guard ignores non-forge branches', () => {
   const dir = makeProject();
   assert.equal(pre(dir, 'Write', { file_path: path.join(dir, 'src/feature.ts'), content: 'x' }), 'allow');
 });
+
+test('the verifier bundle and its CI workflow are write-denied to Claude', () => {
+  const dir = makeProject();
+  assert.equal(pre(dir, 'Write', { file_path: path.join(dir, '.forge/verify/scripts/verify.mjs'), content: 'x' }), 'deny');
+  assert.equal(pre(dir, 'Write', { file_path: path.join(dir, '.github/workflows/forge-verify.yml'), content: 'x' }), 'deny');
+});
