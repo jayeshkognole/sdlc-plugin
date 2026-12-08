@@ -1,11 +1,25 @@
 {
-  "baseBranch": "master",
+  "baseBranch": "main",
+  "tracker": { "type": "local", "prefix": "APP" },
   "gates": {
     "changedLineCoverage": 90,
     "mutationScore": 70,
     "allowNoMutationReport": false,
     "blockSeverities": ["high", "critical"]
   },
+  "verify": {
+    "packages": [],
+    "commands": {},
+    "require": ["lint", "typecheck", "unit", "deps", "licences", "secrets", "sast"],
+    "timeoutMinutes": 30
+  },
+  "security": { "ignore": [] },
+  "licences": {
+    "allowed": ["MIT", "MIT-0", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "0BSD", "Unlicense", "CC0-1.0", "CC-BY-4.0", "BlueOak-1.0.0", "Python-2.0", "PSF-2.0", "Zlib", "MPL-2.0"],
+    "exceptions": []
+  },
+  "nfr": { "bundle": [], "server": null, "lighthouse": null, "k6": null },
+  "deploy": { "target": "undecided", "environments": ["staging", "production"] },
   "coverage": { "lcov": "coverage/lcov.info" },
   "mutation": { "tool": "stryker", "report": "reports/mutation/mutation.json" },
   "e2e": { "command": "npx playwright test", "resultsDir": "test-results" },

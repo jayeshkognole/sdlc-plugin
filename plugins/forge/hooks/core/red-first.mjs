@@ -1,20 +1,14 @@
 import { matchAny } from './glob.mjs';
 import { bashPathRefs } from './bash-paths.mjs';
-import { locate, git, currentBranch, allow, deny, toolFilePath, WRITE_TOOLS } from './common.mjs';
+import { locate, currentBranch, allow, deny, toolFilePath, WRITE_TOOLS, NON_CODE } from './common.mjs';
 import { keyFromBranch } from './git-guard.mjs';
+import { checkRedEvidence } from './red.mjs';
 
-// TDD: on a forge/KEY-* branch, production code cannot be written until a
-// `test(KEY): red` commit exists on the branch.
+// TDD: on a forge/KEY-* branch, production code cannot be written until a valid
+// `test(KEY): red` commit exists: tests only, seen failing by `forge.mjs red KEY` (red.mjs).
 
-const NON_CODE = ['**/*.md', 'brainstorm/**', 'spec/**', 'gtm/**', '.forge/**', '**/package.json', '**/package-lock.json', '**/*.lock', '**/*.toml', '**/*.yml', '**/*.yaml', '**/*.config.*'];
-
-export function hasRedCommit(projectDir, key) {
-  const log = git(projectDir, ['log', '-n', '300', '--format=%s', 'HEAD']);
-  return log.ok && log.out.split('\n').some((s) => s.startsWith(`test(${key}): red`));
-}
-
-function isProductionCode(ctx, p) {
-  const loc = locate(ctx.projectDir, p, ctx.cwd);
+function isProductionCode(ctx, p, cwd) {
+  const loc = locate(ctx.projectDir, p, cwd ?? ctx.cwd);
   if (!loc.inside || loc.rel === '.') return false;
   return !matchAny(loc.rel, ctx.config.testPatterns) && !matchAny(loc.rel, NON_CODE);
 }
@@ -27,8 +21,13 @@ export function checkRedFirst(toolName, input, ctx) {
   if (file && WRITE_TOOLS.has(toolName)) {
     if (isProductionCode(ctx, file)) target = file;
   } else if (toolName === 'Bash') {
-    target = bashPathRefs(input.command ?? '', ctx.cwd).find((r) => r.write && isProductionCode(ctx, r.path))?.path ?? null;
+    target = bashPathRefs(input.command ?? '', ctx.cwd).find((r) => r.write && isProductionCode(ctx, r.path, r.cwd))?.path ?? null;
   }
-  if (!target || hasRedCommit(ctx.projectDir, key)) return allow();
-  return deny(`TDD: no \`test(${key}): red\` commit on this branch yet. Write failing tests, confirm they fail for the right reason, commit them as test(${key}): red, then write code (${target}).`);
+  if (!target) return allow();
+  const red = checkRedEvidence(ctx.projectDir, key, ctx.config);
+  if (red.ok) return allow();
+  return deny(
+    `TDD: ${red.reason}. Write failing tests, run \`forge.mjs red ${key}\` (it checks they fail for a real reason and signs the evidence), ` +
+      `commit the tests and .forge/red/${key}.json as test(${key}): red, then write code (${target}).`,
+  );
 }

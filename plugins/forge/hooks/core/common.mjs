@@ -27,6 +27,7 @@ export const HARD_DENY = [
   '**/.aws/credentials',
   '**/.npmrc',
   '**/.pypirc',
+  '**/.config/forge/**', // Forge signing key: GO / approval / red-run records are signed with it
 ];
 // Exceptions to HARD_DENY (templates that are meant to be read).
 export const HARD_DENY_EXCEPTIONS = ['**/.env.example', '**/.env.sample', '**/.env.template', '.env.example', '.env.sample', '.env.template'];
@@ -41,27 +42,31 @@ export const WRITE_DENY = [
   '.claude/settings.json',
   '.claude/settings.local.json',
   '.gitattributes',
+  '.forge/red/**',
 ];
 
+// Files that are never "production code" for the TDD red-first rule.
+export const NON_CODE = ['**/*.md', 'brainstorm/**', 'backlog/**', 'spec/**', 'gtm/**', 'ops/**', '.forge/**', '**/package.json', '**/package-lock.json', '**/pnpm-lock.yaml', '**/yarn.lock', '**/*.lock', '**/*.toml', '**/*.yml', '**/*.yaml', '**/*.config.*', '**/.gitignore', '**/.env.example'];
+
 export const DEFAULT_CONFIG = {
-  baseBranch: 'master',
+  baseBranch: 'main',
   testPatterns: [
     '**/*.test.*',
     '**/*.spec.*',
     '**/__tests__/**',
-    'tests/**',
-    'test/**',
-    'e2e/**',
+    '**/tests/**',
+    '**/test/**',
+    '**/e2e/**',
     '**/__snapshots__/**',
     '**/*.snap',
     '**/test_*.py',
     '**/*_test.py',
-    '**/*_test.go',
-    '**/*Test.java',
+    '**/conftest.py',
     '**/*.feature',
   ],
   askOnUncoveredSearch: true,
   brainstorm: { freshReview: 'auto' },
+  tracker: { type: 'local', prefix: 'APP' },
   gates: {
     changedLineCoverage: 90,
     mutationScore: 70,
@@ -71,6 +76,19 @@ export const DEFAULT_CONFIG = {
   coverage: { lcov: 'coverage/lcov.info' },
   mutation: { tool: 'stryker', report: 'reports/mutation/mutation.json' },
   e2e: { command: 'npx playwright test', resultsDir: 'test-results' },
+  verify: {
+    packages: [],
+    commands: {},
+    require: ['lint', 'typecheck', 'unit', 'deps', 'licences', 'secrets', 'sast'],
+    timeoutMinutes: 30,
+  },
+  security: { ignore: [] },
+  licences: {
+    allowed: ['MIT', 'MIT-0', 'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause', 'ISC', '0BSD', 'Unlicense', 'CC0-1.0', 'CC-BY-4.0', 'BlueOak-1.0.0', 'Python-2.0', 'PSF-2.0', 'Zlib', 'MPL-2.0'],
+    exceptions: [],
+  },
+  nfr: { bundle: [], lighthouse: null, k6: null },
+  deploy: { target: 'undecided', environments: ['staging', 'production'] },
   watchdog: { trigger: 'both', intervalMinutes: 15, maxAttempts: 3 },
   jira: { projectKey: '', doneTransition: 'Done', reviewTransition: 'In Review' },
 };

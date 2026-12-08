@@ -2,7 +2,7 @@
 // Enable Forge in a project. Creates only what is missing; never overwrites
 // existing files (so it cannot be used to reset the allowlist or GO records).
 //
-//   node init-project.mjs [--project <dir>] [--jira-project KEY] [--quiet]
+//   node init-project.mjs [--project <dir>] [--tracker local|github|jira] [--prefix APP] [--jira-project KEY] [--quiet]
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -19,6 +19,8 @@ const opt = (name, def) => {
 const quiet = args.includes('--quiet');
 const projectDir = path.resolve(opt('--project', process.env.CLAUDE_PROJECT_DIR || process.cwd()));
 const jiraProject = opt('--jira-project', '');
+const tracker = opt('--tracker', jiraProject ? 'jira' : 'local');
+const prefix = opt('--prefix', '');
 const log = (...m) => !quiet && console.log(...m);
 const done = [];
 const kept = [];
@@ -54,8 +56,23 @@ const tpl = (f) => fs.readFileSync(path.join(TPL, f), 'utf8');
 // 1. Forge control files (human-owned after creation)
 const config = JSON.parse(tpl('config.json'));
 if (jiraProject) config.jira.projectKey = jiraProject;
+if (!['local', 'github', 'jira'].includes(tracker)) {
+  console.error(`--tracker must be local, github or jira (got ${tracker})`);
+  process.exit(2);
+}
+config.tracker.type = tracker;
+if (prefix && !/^[A-Z][A-Z0-9_]+$/.test(prefix.toUpperCase())) {
+  console.error('--prefix must be 2+ letters/digits starting with a letter, e.g. APP');
+  process.exit(2);
+}
+if (prefix) config.tracker.prefix = prefix.toUpperCase();
+else if (tracker === 'jira' && jiraProject) config.tracker.prefix = jiraProject.toUpperCase();
+else if (tracker === 'github') config.tracker.prefix = 'GH';
+// base branch: origin's default, else the current branch if it is main / master, else main
 const base = spawnSync('git', ['-C', projectDir, 'symbolic-ref', '--short', 'refs/remotes/origin/HEAD'], { encoding: 'utf8' }).stdout?.trim();
+const cur = spawnSync('git', ['-C', projectDir, 'symbolic-ref', '--short', 'HEAD'], { encoding: 'utf8' }).stdout?.trim(); // works before the first commit too
 if (base) config.baseBranch = base.replace(/^origin\//, '');
+else if (['main', 'master', 'trunk', 'develop'].includes(cur)) config.baseBranch = cur;
 create('.forge/config.json', `${JSON.stringify(config, null, 2)}\n`);
 create('.forge/allowed-paths', tpl('allowed-paths'));
 create('.forge/decoys', tpl('decoys'));
@@ -66,10 +83,11 @@ if (done.includes('verify.sh')) fs.chmodSync(path.join(projectDir, 'verify.sh'),
 // 2. Record files
 create('discovery.md', tpl('discovery.md'));
 create('brainstorm/.gitkeep', '');
+create('backlog/.gitkeep', '');
 
 // 3. Git plumbing
 appendLines('.gitattributes', tpl('gitattributes').trim().split('\n'), '# forge: append-only ledgers merge cleanly');
-appendLines('.gitignore', ['.forge/watch/', '.forge/reports/', 'test-results/', 'playwright-report/', 'reports/mutation/', '.stryker-tmp/'], '# forge');
+appendLines('.gitignore', ['.forge/watch/', '.forge/reports/', 'test-results/', 'playwright-report/', 'reports/', 'coverage/', 'mutants/', '.stryker-tmp/'], '# forge');
 
 // 4. Claude Code hard-deny rules (merged into project settings)
 const settingsFile = path.join(projectDir, '.claude', 'settings.json');

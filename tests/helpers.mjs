@@ -5,6 +5,8 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// Signing key for GO / approval / red records: a throwaway one per test run, shared with spawned hooks.
+process.env.FORGE_KEY_DIR ??= fs.mkdtempSync(path.join(os.tmpdir(), 'forge-key-'));
 export const PLUGIN_ROOT = path.join(REPO_ROOT, 'plugins', 'forge');
 
 export function sh(cwd, cmd, args, opts = {}) {

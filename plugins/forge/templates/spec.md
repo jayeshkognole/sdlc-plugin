@@ -35,7 +35,8 @@ Acceptance criteria:
 ## 9. Security and compliance
 ## 10. Tech stack decisions (with reasons)
 ## 11. Operations
-## 12. GTM notes
+## 12. GTM and commercial readiness
+<!-- positioning, pricing, launch channels, support model; billing (provider, plans, trials, taxes, dunning), tenancy / roles / SSO, legal (terms, privacy, cookies, data export + deletion, sub-processors), transactional email domain, analytics with consent, admin / back office, abuse prevention -->
 ## 13. Open questions
 
 ## 14. Change log

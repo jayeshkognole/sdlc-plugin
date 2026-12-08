@@ -5,12 +5,15 @@
 
 # Forge records
 brainstorm/**
+backlog/**
 discovery.md
 spec.md
 mockups/**
 db/**
 gtm/**
 docs/**
+ops/**
+deploy/**
 .forge/**
 
 # Source and tests (adjust to your layout)
@@ -30,6 +33,7 @@ tests/**
 test/**
 e2e/**
 __tests__/**
+# Boilerplate folders: /forge:scaffold prints the lines for the template you pick (e.g. backend/**, frontend/**, apps/**)
 
 # Project metadata and tool config
 README.md
@@ -43,6 +47,15 @@ tsconfig*.json
 *.config.{js,cjs,mjs,ts}
 pyproject.toml
 requirements*.txt
+uv.lock
+poetry.lock
+Dockerfile
+**/Dockerfile
+docker-compose*.yml
+compose*.yml
+.dockerignore
+Makefile
+.env.example
 .gitignore
 .github/workflows/**
 *.config.json

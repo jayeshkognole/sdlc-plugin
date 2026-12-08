@@ -34,7 +34,7 @@ test('allowlist: inside allowed, outside asks, secrets denied', () => {
   assert.equal(pre(dir, 'Read', { file_path: path.join(os.homedir(), '.ssh/config') }), 'ask');
   assert.equal(pre(dir, 'Read', { file_path: path.join(dir, '.env') }), 'deny');
   assert.equal(pre(dir, 'Read', { file_path: path.join(dir, 'config/.env.production') }), 'deny');
-  assert.equal(pre(dir, 'Read', { file_path: path.join(dir, '.env.example') }), 'ask', 'templates are not hard-denied (but not allowlisted either)');
+  assert.equal(pre(dir, 'Read', { file_path: path.join(dir, '.env.example') }), 'allow', 'env templates are not hard-denied and are allowlisted');
 });
 
 test('allowlist: Claude cannot widen its own access or edit settings', () => {
@@ -82,7 +82,7 @@ test('test protection: committed tests need the human, new tests do not', () => 
   assert.equal(pre(dir, 'Bash', { command: 'npx vitest run -u' }), 'ask');
   assert.equal(pre(dir, 'Bash', { command: 'npx vitest run' }), 'allow');
   sh(dir, 'git', ['commit', '-q', '--allow-empty', '-m', 'test(PROJ-1): red']);
-  assert.equal(pre(dir, 'Edit', { file_path: path.join(dir, 'src/app.ts'), old_string: '1', new_string: '2' }), 'allow');
+  assert.equal(pre(dir, 'Edit', { file_path: path.join(dir, 'src/app.ts'), old_string: '1', new_string: '2' }), 'deny', 'an empty red commit unlocks nothing');
 });
 
 test('status guard: Claude cannot confirm; human GO via prompt can', () => {
@@ -167,7 +167,7 @@ test('session start hook reports state only in Forge projects', () => {
   assert.equal(runHook('session-start.mjs', { cwd: plain }).json, null);
 });
 
-test('TDD: production code is blocked on forge/KEY branch until test(KEY): red is committed', () => {
+test('TDD: production code is blocked on forge/KEY branch until a valid test(KEY): red commit exists', () => {
   const dir = makeProject();
   sh(dir, 'git', ['switch', '-q', '-c', 'forge/PROJ-9-thing']);
   const code = { file_path: path.join(dir, 'src/feature.ts'), content: 'x' };
@@ -175,10 +175,13 @@ test('TDD: production code is blocked on forge/KEY branch until test(KEY): red i
   assert.equal(pre(dir, 'Bash', { command: 'echo x > src/feature.ts' }), 'deny');
   assert.equal(pre(dir, 'Write', { file_path: path.join(dir, 'tests/feature.test.ts'), content: 'x' }), 'allow');
   assert.equal(pre(dir, 'Write', { file_path: path.join(dir, 'brainstorm/PROJ-9.md'), content: 'x' }), 'allow');
+  // a red commit with tests but no signed red-run evidence is not enough
   write(dir, 'tests/feature.test.ts', 'test("f", () => {});\n');
   sh(dir, 'git', ['add', '-A']);
   sh(dir, 'git', ['commit', '-q', '-m', 'test(PROJ-9): red']);
-  assert.equal(pre(dir, 'Write', code), 'allow');
+  const res = runHook('guard.mjs', { cwd: dir, tool_name: 'Write', tool_input: code });
+  assert.equal(decisionOf(res), 'deny');
+  assert.match(res.json.hookSpecificOutput.permissionDecisionReason, /red-run evidence/);
 });
 
 test('TDD guard ignores non-forge branches', () => {

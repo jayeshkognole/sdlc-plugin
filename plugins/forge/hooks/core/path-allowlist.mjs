@@ -1,7 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { matchAny, dirCovered } from './glob.mjs';
-import { bashPathRefs } from './bash-paths.mjs';
+import { bashPathRefs, opaqueWrites } from './bash-paths.mjs';
+import { keyDir } from './sign.mjs';
 import { locate, trustedOutside, isHardDenied, isWriteDenied, allow, ask, deny, toolFilePath, WRITE_TOOLS } from './common.mjs';
 
 // Glob characters in a path: test a few concrete expansions against hard-deny.
@@ -17,6 +18,8 @@ function expansions(rel) {
  */
 export function classifyPath(ctx, p, { write = false, kind = 'file', cwd } = {}) {
   const loc = locate(ctx.projectDir, p, cwd ?? ctx.cwd);
+  const kd = locate(ctx.projectDir, keyDir()).abs;
+  if (loc.abs === kd || loc.abs.startsWith(kd + path.sep)) return deny('the Forge signing key is human-only. Claude may not read or change it.');
   if (!loc.inside) {
     // secrets are protected wherever they live (~/.aws/credentials, ~/.ssh/id_rsa, ...)
     if (expansions(loc.abs.replace(/^\/+/, '')).some((r) => isHardDenied(r, ctx.policy))) {
@@ -75,6 +78,9 @@ export function checkPathAllowlist(toolName, input, ctx) {
     for (const ref of bashPathRefs(input.command ?? '', ctx.cwd)) {
       const r = classifyPath(ctx, ref.path, { write: ref.write, kind: 'search', cwd: ref.cwd });
       if (r.decision !== 'allow') results.push({ ...r, reason: `${r.reason} (in \`${ref.cmd}\`)` });
+    }
+    for (const s of opaqueWrites(input.command ?? '', ctx.cwd)) {
+      results.push(ask(`${s.interp} ${s.source === 'stdin' ? 'code piped from stdin' : 'inline code'} writes files at paths Forge cannot see. Approve only after reading the code.`));
     }
     const worst = results.find((r) => r.decision === 'deny') ?? results.find((r) => r.decision === 'ask');
     return worst ?? allow();

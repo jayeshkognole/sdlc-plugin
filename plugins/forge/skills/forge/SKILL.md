@@ -1,11 +1,11 @@
 ---
 name: forge
-description: Forge router for the spec-driven, test-driven SDLC + GTM workflow. Use when the user says "forge", asks "what's next", wants to start a new app, work a Jira ticket, or is unsure which Forge step applies. Reads project state and runs or suggests the right /forge:* step.
+description: Forge router for the spec-driven, test-driven SDLC + GTM workflow. Use when the user says "forge", asks "what's next", wants to start a new app, work a ticket, ship to production, or is unsure which Forge step applies. Reads project state and runs or suggests the right /forge:* step.
 ---
 
 # Forge router
 
-Forge = brainstorm -> human GO -> failing tests -> code -> gates -> PR -> discovery -> spec sync -> launch, with every step recorded in Git.
+Forge = spec -> mockup -> schema -> scaffold (pinned boilerplate) -> backlog -> per ticket: brainstorm -> human GO -> signed red run -> code -> ./verify.sh gates -> PR -> discovery -> spec sync; then ops readiness -> ship -> launch. Every step is recorded in Git.
 
 `FORGE` below means the Forge plugin root: two folders above this skill's base directory (the SessionStart context also prints it as "Forge scripts: <root>/scripts").
 
@@ -20,18 +20,23 @@ Forge = brainstorm -> human GO -> failing tests -> code -> gates -> PR -> discov
 | spec draft | continue `/forge:spec`; human approves with `APPROVE SPEC` |
 | spec approved, mockup missing/draft | `/forge:mockup`; human approves with `APPROVE MOCKUP` |
 | mockup approved, schema missing/draft | `/forge:db`; human approves with `APPROVE SCHEMA` |
+| any `unverified` approval in status | ask the human to type the APPROVE line again (a hand-edited approval does not count) |
 | schema approved, no code | `/forge:scaffold` |
-| user describes a bug / feature with no Jira key | `/forge:add-ticket` |
-| user names a Jira key | `/forge:brainstorm KEY` |
+| code present, spec approved, empty backlog | `/forge:backlog` |
+| user describes a bug / feature with no ticket key | `/forge:add-ticket` |
+| user names a ticket key (APP-12, GH-34, PROJ-123) | `/forge:brainstorm KEY` |
 | a ticket is `draft` | continue brainstorm Q&A; remind: human types `GO KEY` |
 | a ticket is `confirmed` | `/forge:go KEY` |
 | PR merged | append discovery update (see /forge:go Stage 8), then `/forge:launch` |
 | e2e regressions | `/forge:watch` |
 | before release / security ticket | `/forge:secure` |
+| monitoring, alerts, backups, launch checklist | `/forge:ops` |
+| deploy, environments, go live | `/forge:ship` (needs `/forge:ops` readiness for production) |
 | permission prompts about paths | `/forge:access` |
 
 4. If the user asked for an action, run that skill. Otherwise suggest and wait.
 
 ## Never
 - Never write production code outside `/forge:go` after a recorded GO.
-- Never set `status: confirmed` or any `*_status: approved` yourself. Only the human does it by typing `GO KEY` or `APPROVE SPEC|MOCKUP|SCHEMA`.
+- Never set `status: confirmed` or any `*_status: approved` yourself. Only the human does it by typing `GO KEY` (or `GO KEY1 KEY2 ...`) or `APPROVE SPEC|MOCKUP|SCHEMA`; the hook signs the record.
+- Never deploy to production or create cloud resources without the human's explicit go-ahead.

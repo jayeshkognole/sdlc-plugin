@@ -76,8 +76,8 @@
     "committedAt": "2026-12-06T13:58:05-08:00",
     "license": "MIT",
     "detectedLicense": "MIT",
-    "files": 680,
-    "syncedAt": "2026-12-08T18:31:15.465Z"
+    "files": 131,
+    "syncedAt": "2026-12-08T20:29:09.194Z"
   },
   "supabase-agent-skills": {
     "repo": "supabase/agent-skills",

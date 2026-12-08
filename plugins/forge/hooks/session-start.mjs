@@ -19,8 +19,9 @@ try {
     const lines = [
       `Forge is active in this project. Forge scripts: ${root}/scripts (run with node).`,
       `Branch: ${currentBranch(projectDir) || 'unknown'}. Brainstorms: ${tickets.length ? tickets.join(', ') : 'none'}.`,
-      'Rules: no code before the human GO (they type "GO KEY"); tests first (red, then green); committed tests are protected; ' +
-        'stay inside .forge/allowed-paths; never push to main or merge; record every change in brainstorm/KEY.md and discovery.md. Use /forge to find the next step.',
+      'Rules: no code before the human GO (they type "GO KEY"); tests first: write failing tests, run forge.mjs red KEY, commit them as test(KEY): red, then code; ' +
+        'committed tests and test / lint / coverage config are protected; ./verify.sh must pass before the PR; stay inside .forge/allowed-paths; never push to main, merge or deploy to production; ' +
+        'record every change in brainstorm/KEY.md and discovery.md. Use /forge to find the next step.',
       'Output rule (applies to every tool, skill and plugin): reply with only the necessary text. No preamble, no recap, no filler, no restating the request, no explaining what you are about to do. Short results, exact paths, commands and numbers only. Elaborate only if asked.',
     ];
     process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: lines.join('\n') } }));

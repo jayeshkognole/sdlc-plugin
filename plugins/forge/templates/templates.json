@@ -1,0 +1,115 @@
+{
+  "$comment": "Curated, pinned production boilerplates for /forge:scaffold (React JS/TS, Node, Python only). Forge clones `repo` at the exact `sha` (never a moving branch or @latest), copies `path` (or the whole repo) into the project, and records it in .forge/scaffold.json. Each entry is re-checked live before use: licence in allowed_licences (or licence_override after a human read the LICENSE file), last push within max_days_since_commit, stars >= min_stars, not archived. To bump a pin: update ref + sha after reading the upstream diff.",
+  "defaults": {
+    "min_stars": 1000,
+    "max_days_since_commit": 365,
+    "allowed_licences": ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC"]
+  },
+  "never_copy": [".git", ".claude", ".agents", ".cursor", ".windsurf", ".codex", ".env", ".env.local", ".env.production", ".env.development"],
+  "templates": [
+    {
+      "id": "nextjs-saas",
+      "repo": "ixartz/SaaS-Boilerplate",
+      "ref": "v1.9.1",
+      "sha": "ed7c7f26edeeda00c9c56cf61f9384f3abffa83e",
+      "kind": "clone",
+      "stack": ["typescript", "react", "nextjs", "node", "saas", "auth", "payments", "stripe", "multi-tenant", "i18n", "drizzle", "postgres", "vitest", "playwright", "storybook", "sentry"],
+      "includes": ["auth (Clerk)", "Stripe billing", "teams / multi-tenancy", "roles", "i18n", "Drizzle + Postgres", "Vitest", "Playwright", "Storybook", "Sentry", "ESLint/Prettier", "commitlint"],
+      "notes": "Best default for a B2B SaaS web app. Auth is Clerk (hosted, paid above its free tier): swap to Better Auth / Auth.js if you need self-hosted auth."
+    },
+    {
+      "id": "nextjs-app",
+      "repo": "ixartz/Next-js-Boilerplate",
+      "ref": "v6.4.4",
+      "sha": "c950a478bef73b5cab00adaaee7549d8538ee677",
+      "kind": "clone",
+      "stack": ["typescript", "react", "nextjs", "node", "auth", "i18n", "drizzle", "postgres", "vitest", "playwright", "storybook", "sentry"],
+      "includes": ["auth (Clerk)", "i18n", "Drizzle + Postgres", "Vitest", "Playwright", "Storybook", "Sentry", "logging", "ESLint/Prettier", "strict TypeScript"],
+      "notes": "Production Next.js app without billing / tenancy. Good for B2C apps, marketplaces, content products."
+    },
+    {
+      "id": "nextjs-enterprise-saas",
+      "repo": "boxyhq/saas-starter-kit",
+      "ref": "main@2026-05-08",
+      "sha": "abc9b686823cbfb4973c79bc36fea37a3244be6c",
+      "kind": "clone",
+      "stack": ["typescript", "react", "nextjs", "node", "saas", "auth", "sso", "saml", "teams", "payments", "stripe", "prisma", "postgres", "jest", "playwright", "sentry", "audit-log", "webhooks"],
+      "includes": ["email + magic link + OAuth auth", "SAML SSO", "directory sync (SCIM)", "teams + roles", "audit logs", "webhooks", "Stripe", "Prisma + Postgres", "Jest", "Playwright", "Sentry", "i18n"],
+      "notes": "Self-hosted auth and enterprise features (SSO, SCIM, audit log). Pick this when selling to companies."
+    },
+    {
+      "id": "react-router-fullstack",
+      "repo": "epicweb-dev/epic-stack",
+      "ref": "main@2026-10-25",
+      "sha": "893610db76127fb5a5f1ffa786bee6b050637429",
+      "kind": "clone",
+      "stack": ["typescript", "react", "react-router", "remix", "node", "auth", "prisma", "sqlite", "vitest", "playwright", "msw", "sentry", "docker"],
+      "includes": ["self-hosted auth (passkeys, OAuth, 2FA)", "roles + permissions", "Prisma + SQLite (LiteFS)", "Vitest", "Playwright", "MSW", "Sentry", "Dockerfile", "email"],
+      "notes": "Full-stack React (React Router v7) + Node with everything self-hosted. SQLite by default: move to Postgres for heavy write loads."
+    },
+    {
+      "id": "react-node-saas-wasp",
+      "repo": "wasp-lang/open-saas",
+      "ref": "wasp-v0.26-template",
+      "sha": "5bcfcd949120161fb8d7accba466076efe4309d2",
+      "kind": "clone",
+      "path": "template",
+      "stack": ["typescript", "react", "node", "saas", "auth", "payments", "stripe", "admin", "prisma", "postgres", "playwright", "email", "analytics"],
+      "includes": ["auth", "Stripe / Lemon Squeezy / Polar billing", "admin dashboard", "email", "analytics", "file upload (S3)", "Prisma + Postgres", "Playwright", "blog / docs"],
+      "requires": ["wasp CLI (curl -sSL https://get.wasp.sh/installer.sh | sh)"],
+      "notes": "Most features out of the box, but the app is written in the Wasp framework (compiles to React + Node). Pick it only if that lock-in is fine."
+    },
+    {
+      "id": "react-spa",
+      "repo": "alan2207/bulletproof-react",
+      "ref": "master@2026-05-14",
+      "sha": "9506629ed003a561c6627735480cce4994244bb4",
+      "kind": "clone",
+      "path": "apps/react-vite",
+      "stack": ["typescript", "react", "vite", "spa", "react-query", "vitest", "playwright", "msw", "storybook"],
+      "includes": ["feature-based folder structure", "React Query", "auth flow (against your API)", "Vitest", "Playwright", "MSW mock API", "Storybook", "ESLint/Prettier", "generators"],
+      "notes": "Well-structured React + Vite single-page app. Bring your own backend (pair with nestjs-api, express-api or fastapi-react's backend)."
+    },
+    {
+      "id": "fastapi-react",
+      "repo": "fastapi/full-stack-fastapi-template",
+      "ref": "0.12.0",
+      "sha": "84c5a9e11a9e58262599e3d772f5386924e02ca7",
+      "kind": "clone",
+      "stack": ["python", "fastapi", "sqlmodel", "postgres", "alembic", "pytest", "react", "typescript", "vite", "playwright", "docker", "auth"],
+      "includes": ["FastAPI + SQLModel + Postgres", "Alembic migrations", "JWT auth + password recovery email", "pytest", "React + TypeScript + Vite frontend", "generated API client", "Playwright", "Docker Compose", "Traefik"],
+      "notes": "Python API + React front end in one repo (backend/, frontend/). Ships a .env with placeholder secrets: Forge does not copy it; create your own from the README."
+    },
+    {
+      "id": "django",
+      "repo": "cookiecutter/cookiecutter-django",
+      "ref": "2026.12.2",
+      "sha": "c984cc009ceeb8d3b88589ce1a9402f0073e06e4",
+      "kind": "cookiecutter",
+      "stack": ["python", "django", "postgres", "celery", "redis", "pytest", "docker", "auth", "sentry"],
+      "includes": ["Django + Postgres", "custom user model + allauth (MFA)", "Celery + Redis", "pytest", "mypy", "ruff", "Docker Compose", "Sentry", "whitenoise"],
+      "requires": ["cookiecutter (uvx cookiecutter or pipx install cookiecutter)"],
+      "notes": "Server-rendered Python web app or API (add DRF). Add a React front end separately (react-spa) if you need a rich UI."
+    },
+    {
+      "id": "nestjs-api",
+      "repo": "brocoders/nestjs-boilerplate",
+      "ref": "main@2026-08-08",
+      "sha": "9620f159eefe38f47747d02ab162852367c5472c",
+      "kind": "clone",
+      "stack": ["typescript", "node", "nestjs", "api", "postgres", "typeorm", "mongodb", "auth", "jest", "docker", "i18n"],
+      "includes": ["auth (email, OAuth, JWT refresh)", "roles", "TypeORM + Postgres or Mongoose", "migrations + seeds", "file upload (S3)", "mailer", "i18n", "Swagger", "Jest unit + e2e", "Docker"],
+      "notes": "Structured Node API. Pair with react-spa for the UI."
+    },
+    {
+      "id": "express-api",
+      "repo": "edwinhern/express-typescript",
+      "ref": "master@2026-03-25",
+      "sha": "983fa0413659cd921c5754b00f7817903eb91364",
+      "kind": "clone",
+      "stack": ["typescript", "node", "express", "api", "zod", "openapi", "vitest", "docker"],
+      "includes": ["Express + TypeScript", "Zod validation + OpenAPI", "pino logging", "helmet, CORS, rate limiting", "Vitest", "Biome", "Dockerfile"],
+      "notes": "Small, clean Express API starter. Add a database layer (Drizzle or Prisma) yourself."
+    }
+  ]
+}
