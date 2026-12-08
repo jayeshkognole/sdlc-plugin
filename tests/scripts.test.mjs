@@ -117,8 +117,17 @@ test('init creates an executable verify.sh that is human-owned', async () => {
   assert.ok(fs.statSync(f).mode & 0o100, 'executable');
   const txt = fs.readFileSync(f, 'utf8');
   assert.ok(!txt.includes('__FORGE_SCRIPTS__'));
-  assert.ok(txt.includes(path.join(PLUGIN_ROOT, 'scripts')));
+  assert.ok(!txt.includes('/Users/') && !txt.includes(PLUGIN_ROOT), 'no machine-specific path baked in');
   assert.equal(sh(dir, 'bash', ['-n', f], { allowFail: true }).status, 0, 'valid bash');
+  // portable: finds Forge via FORGE_SCRIPTS or the Claude config dir, and fails clearly when absent
+  const none = sh(dir, 'bash', [f, '--help'], { allowFail: true, env: { ...process.env, HOME: dir, CLAUDE_CONFIG_DIR: path.join(dir, 'nope'), FORGE_SCRIPTS: '', CLAUDE_PLUGIN_ROOT: '' } });
+  assert.equal(none.status, 2);
+  assert.match(none.stderr, /Forge scripts not found/);
+  const cache = path.join(dir, 'cfg/plugins/cache/forge/forge/0.1.0');
+  fs.mkdirSync(path.join(cache, 'scripts'), { recursive: true });
+  fs.writeFileSync(path.join(cache, 'scripts/verify.mjs'), 'console.log("ran-from-cache")');
+  const hit = sh(dir, 'bash', [f], { allowFail: true, env: { ...process.env, HOME: dir, CLAUDE_CONFIG_DIR: path.join(dir, 'cfg'), FORGE_SCRIPTS: '', CLAUDE_PLUGIN_ROOT: '' } });
+  assert.match(hit.stdout, /ran-from-cache/);
 });
 
 test('goldfish reviewer: single read-only agent; brainstorm template has EGM sections', () => {

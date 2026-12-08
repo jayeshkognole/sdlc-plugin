@@ -8,13 +8,20 @@
 # Human-owned: Claude cannot edit this file or .forge/config.json.
 set -u
 cd "$(dirname "$0")"
-FORGE_SCRIPTS="${FORGE_SCRIPTS:-__FORGE_SCRIPTS__}"
-if [ ! -f "$FORGE_SCRIPTS/verify.mjs" ]; then
-  # the plugin was updated or moved: use the newest installed Forge
-  FORGE_SCRIPTS="$(ls -d "$HOME"/.claude/plugins/cache/*/forge/*/scripts 2>/dev/null | sort -V | tail -1)"
-fi
-if [ ! -f "$FORGE_SCRIPTS/verify.mjs" ]; then
-  echo "Forge scripts not found. Set FORGE_SCRIPTS=<forge plugin>/scripts or reinstall Forge." >&2
+# Locate the Forge scripts without any machine-specific path: an explicit FORGE_SCRIPTS wins,
+# then the plugin root Claude exports, then the newest installed Forge in the Claude config dir.
+find_forge_scripts() {
+  local c
+  for c in "${FORGE_SCRIPTS:-}" "${CLAUDE_PLUGIN_ROOT:+$CLAUDE_PLUGIN_ROOT/scripts}"; do
+    [ -n "$c" ] && [ -f "$c/verify.mjs" ] && { echo "$c"; return 0; }
+  done
+  local base="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
+  c="$(ls -d "$base"/plugins/cache/*/forge/*/scripts "$base"/plugins/marketplaces/*/plugins/forge/scripts 2>/dev/null | sort -V | tail -1)"
+  [ -n "$c" ] && [ -f "$c/verify.mjs" ] && { echo "$c"; return 0; }
+  return 1
+}
+FORGE_SCRIPTS="$(find_forge_scripts)" || {
+  echo "Forge scripts not found. Install Forge (./install.sh in the Forge repo) or set FORGE_SCRIPTS=<forge plugin>/scripts." >&2
   exit 2
-fi
+}
 exec node "$FORGE_SCRIPTS/verify.mjs" --project . "$@"
