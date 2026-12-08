@@ -1,0 +1,109 @@
+#!/usr/bin/env node
+// Enable Forge in a project. Creates only what is missing; never overwrites
+// existing files (so it cannot be used to reset the allowlist or GO records).
+//
+//   node init-project.mjs [--project <dir>] [--jira-project KEY] [--quiet]
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const TPL = path.join(HERE, '..', 'templates', 'project');
+
+const args = process.argv.slice(2);
+const opt = (name, def) => {
+  const i = args.indexOf(name);
+  return i >= 0 ? args[i + 1] : def;
+};
+const quiet = args.includes('--quiet');
+const projectDir = path.resolve(opt('--project', process.env.CLAUDE_PROJECT_DIR || process.cwd()));
+const jiraProject = opt('--jira-project', '');
+const log = (...m) => !quiet && console.log(...m);
+const done = [];
+const kept = [];
+
+function create(rel, content) {
+  const f = path.join(projectDir, rel);
+  if (fs.existsSync(f)) {
+    kept.push(rel);
+    return;
+  }
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  fs.writeFileSync(f, content);
+  done.push(rel);
+}
+
+function appendLines(rel, lines, header) {
+  const f = path.join(projectDir, rel);
+  const cur = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '';
+  const missing = lines.filter((l) => l && !cur.split(/\r?\n/).includes(l));
+  if (!missing.length) return;
+  const sep = cur && !cur.endsWith('\n') ? '\n' : '';
+  fs.writeFileSync(f, `${cur}${sep}${header ? `${header}\n` : ''}${missing.join('\n')}\n`);
+  done.push(`${rel} (+${missing.length} lines)`);
+}
+
+if (!spawnSync('git', ['-C', projectDir, 'rev-parse', '--git-dir']).stdout?.length) {
+  console.error(`${projectDir} is not a git repository. Run "git init" first.`);
+  process.exit(2);
+}
+
+const tpl = (f) => fs.readFileSync(path.join(TPL, f), 'utf8');
+
+// 1. Forge control files (human-owned after creation)
+const config = JSON.parse(tpl('config.json'));
+if (jiraProject) config.jira.projectKey = jiraProject;
+const base = spawnSync('git', ['-C', projectDir, 'symbolic-ref', '--short', 'refs/remotes/origin/HEAD'], { encoding: 'utf8' }).stdout?.trim();
+if (base) config.baseBranch = base.replace(/^origin\//, '');
+create('.forge/config.json', `${JSON.stringify(config, null, 2)}\n`);
+create('.forge/allowed-paths', tpl('allowed-paths'));
+create('.forge/decoys', tpl('decoys'));
+create('.forge/go-log.jsonl', '');
+
+// 2. Record files
+create('discovery.md', tpl('discovery.md'));
+create('brainstorm/.gitkeep', '');
+
+// 3. Git plumbing
+appendLines('.gitattributes', tpl('gitattributes').trim().split('\n'), '# forge: append-only ledgers merge cleanly');
+appendLines('.gitignore', ['.forge/watch/', '.forge/reports/', 'test-results/', 'playwright-report/', 'reports/mutation/', '.stryker-tmp/'], '# forge');
+
+// 4. Claude Code hard-deny rules (merged into project settings)
+const settingsFile = path.join(projectDir, '.claude', 'settings.json');
+let settings = {};
+if (fs.existsSync(settingsFile)) {
+  try {
+    settings = JSON.parse(fs.readFileSync(settingsFile, 'utf8'));
+  } catch {
+    console.error('.claude/settings.json is not valid JSON; fix it and re-run.');
+    process.exit(2);
+  }
+}
+const deny = JSON.parse(tpl('settings-deny.json')).permissions.deny;
+settings.permissions ??= {};
+settings.permissions.deny ??= [];
+const before = settings.permissions.deny.length;
+for (const r of deny) if (!settings.permissions.deny.includes(r)) settings.permissions.deny.push(r);
+
+// Teammates who open this project get prompted to install Forge from its GitHub repo.
+const forgeRepoRoot = path.resolve(HERE, '..', '..', '..');
+const origin = spawnSync('git', ['-C', forgeRepoRoot, 'remote', 'get-url', 'origin'], { encoding: 'utf8' }).stdout?.trim();
+const gh = origin?.match(/github\.com[/:]([^/]+\/[^/.]+?)(?:\.git)?$/);
+if (gh) {
+  settings.extraKnownMarketplaces ??= {};
+  settings.extraKnownMarketplaces.forge ??= { source: { source: 'github', repo: gh[1] } };
+  settings.enabledPlugins ??= {};
+  settings.enabledPlugins['forge@forge'] ??= true;
+}
+const changed = settings.permissions.deny.length !== before || gh;
+if (changed || !fs.existsSync(settingsFile)) {
+  fs.mkdirSync(path.dirname(settingsFile), { recursive: true });
+  fs.writeFileSync(settingsFile, `${JSON.stringify(settings, null, 2)}\n`);
+  done.push('.claude/settings.json (deny rules' + (gh ? ', forge marketplace' : '') + ')');
+}
+
+log('Forge initialised in', projectDir);
+if (done.length) log('  created/updated:', done.join(', '));
+if (kept.length) log('  kept existing:  ', kept.join(', '));
+log('Next: review .forge/allowed-paths and .forge/config.json, commit them on a branch, then run /forge:doctor.');

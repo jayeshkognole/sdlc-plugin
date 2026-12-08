@@ -1,0 +1,27 @@
+---
+name: secure
+description: Security pass on a change or release - Cloudflare security-audit on the diff, Trail of Bits static analysis (Semgrep/CodeQL), variant analysis and insecure-defaults, secret scanning, honeytoken planting via GitGuardian, and optional PentAGI pentest against owned staging. Use in /forge:go gates, before releases, on security tickets, or when the user asks for a security review or hacking simulation.
+---
+
+# Forge secure
+
+Scope defaults to the current branch diff against the base branch (`git diff <base>...HEAD`). For a release, scope is the release range.
+
+## 1. Code audit (every PR)
+- Run the `security-audit` skill (Cloudflare) on the changed files and their call paths; produce its JSON report and validate it with the bundled validators.
+- Run `differential-review` (Trail of Bits) on the diff.
+- Report findings as: severity | file:line | issue | fix. Fix high/critical within the ticket only if inside its confirmed scope; otherwise add to brainstorm/KEY.md `## Follow-ups` and tell the human.
+
+## 2. Deep pass (release / security ticket)
+- `static-analysis` (Semgrep, CodeQL if a DB can be built), `variant-analysis` for any confirmed bug pattern, `insecure-defaults`, `sharp-edges`, `supply-chain-risk-auditor` for new dependencies.
+- Add a regression test for every confirmed vulnerability (red first) as part of the fix.
+
+## 3. Secrets and honeytokens (once per repo/environment)
+- `scan-secrets` (GitGuardian / ggshield) on the repo.
+- `create-honeytokens` (GitGuardian) to plant decoys. IMPORTANT: Forge must never touch its own decoys. Give the human the decoy paths to add to `.forge/decoys` (human-only file) BEFORE planting, so the guard hard-denies them for Claude. Never print decoy values into chat, commits or Jira.
+
+## 4. Hacking simulation (optional, explicit human trigger only)
+PentAGI is a self-hosted Docker service, not a skill. Only run it when the human explicitly asks, against systems they own or have written permission to test (staging, never production), with a written scope (hosts, time window, what is out of bounds). Check Docker (`/forge:doctor --profile security`). Summarise its report into the same findings table.
+
+## Output
+Return counts by severity (critical/high/medium/low) for `gates.mjs --security high=<n>,critical=<n>`, a findings table, and write the summary into brainstorm/KEY.md `## Test evidence` (security). Never include secrets in output.

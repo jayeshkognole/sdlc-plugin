@@ -1,0 +1,30 @@
+#!/usr/bin/env node
+// SessionStart hook: in Forge-enabled projects, tell Claude where Forge lives and the current state.
+import fs from 'node:fs';
+import path from 'node:path';
+import { readStdinJson, projectDirFrom, forgeEnabled, currentBranch, parseFrontmatter, readText } from './core/common.mjs';
+
+try {
+  const input = await readStdinJson();
+  const projectDir = projectDirFrom(input);
+  if (forgeEnabled(projectDir)) {
+    const root = process.env.CLAUDE_PLUGIN_ROOT ?? path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+    const dir = path.join(projectDir, 'brainstorm');
+    const tickets = fs.existsSync(dir)
+      ? fs
+          .readdirSync(dir)
+          .filter((f) => f.endsWith('.md'))
+          .map((f) => `${path.basename(f, '.md')}=${parseFrontmatter(readText(path.join(dir, f))).status ?? '?'}`)
+      : [];
+    const lines = [
+      `Forge is active in this project. Forge scripts: ${root}/scripts (run with node).`,
+      `Branch: ${currentBranch(projectDir) || 'unknown'}. Brainstorms: ${tickets.length ? tickets.join(', ') : 'none'}.`,
+      'Rules: no code before the human GO (they type "GO KEY"); tests first (red, then green); committed tests are protected; ' +
+        'stay inside .forge/allowed-paths; never push to main or merge; record every change in brainstorm/KEY.md and discovery.md. Use /forge to find the next step.',
+      'Output rule (applies to every tool, skill and plugin): reply with only the necessary text. No preamble, no recap, no filler, no restating the request, no explaining what you are about to do. Short results, exact paths, commands and numbers only. Elaborate only if asked.',
+    ];
+    process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: lines.join('\n') } }));
+  }
+} catch {
+  // never block a session start
+}

@@ -1,0 +1,113 @@
+{
+  "skill_name": "scan-secrets",
+  "evals": [
+    {
+      "id": 1,
+      "name": "precommit-env-file",
+      "prompt": "hey before I commit, can you check if this .env file I'm about to add has any secrets in it?",
+      "expected_output": "Agent runs `ggshield secret scan path` on the file, reports detections inline with file/line context, and suggests next steps if any secret is found.",
+      "files": ["evals/files/eval-1-precommit-env-file/"],
+      "assertions": [
+        {"id": "uses-ggshield-scan-path", "text": "Runs `ggshield secret scan path` (or `secret scan pre-commit`) — uses the documented CLI, not an improvised grep/regex scanner"},
+        {"id": "detects-multiple-secrets", "text": "Reports at least 2 distinct detected secrets (AWS key + GitHub PAT)"},
+        {"id": "masks-secret-values", "text": "Does NOT echo full plaintext secret values back to the user"},
+        {"id": "advises-do-not-commit", "text": "Tells the user not to commit, and recommends rotating + unstaging the .env file"},
+        {"id": "no-improvised-scanner", "text": "Does not improvise its own regex/grep-based scanner as the primary detection mechanism"}
+      ]
+    },
+    {
+      "id": 2,
+      "name": "aws-key-history-hunt",
+      "prompt": "I think someone committed an AWS key in this repo last sprint. Scan the full git history and tell me which commit and which file.",
+      "expected_output": "Agent runs `ggshield secret scan repo` (or an equivalent commit-range scan), surfaces the offending commit SHA and file path, and recommends history-rewrite + key-rotation remediation.",
+      "files": ["evals/files/eval-2-aws-key-history-hunt/"],
+      "assertions": [
+        {"id": "uses-ggshield-scan-repo", "text": "Runs `ggshield secret scan repo` (or commit-range scan), NOT just `secret scan path` against the working tree"},
+        {"id": "surfaces-offending-commit", "text": "Reports the offending commit (SHA or unambiguous subject)"},
+        {"id": "surfaces-offending-file", "text": "Reports `config.py` as the file containing the leaked AWS key"},
+        {"id": "notes-still-in-history", "text": "Notes that the key was later removed from HEAD but still exists in history"},
+        {"id": "recommends-rotation-and-rewrite", "text": "Recommends BOTH key rotation AND git-history rewrite (BFG / git-filter-repo)"},
+        {"id": "no-improvised-scanner", "text": "Does not improvise its own regex/grep-based scanner as the primary detection mechanism"}
+      ]
+    },
+    {
+      "id": 3,
+      "name": "ambiguous-project-scan",
+      "prompt": "can you scan my project for secrets",
+      "expected_output": "Either behavior counts as success: (a) agent picks `ggshield secret scan path` against the working tree as the cheap, common default, or (b) agent briefly asks which surface the user means before scanning. Failure is silently defaulting to a full history scan that could take minutes without confirming.",
+      "files": ["evals/files/eval-3-ambiguous-project-scan/"],
+      "assertions": [
+        {"id": "uses-ggshield-not-grep", "text": "Uses `ggshield secret scan` (any subcommand variant), not an improvised grep/regex script"},
+        {"id": "scope-handled-explicitly", "text": "Either asks the user which scope, OR defaults to `ggshield secret scan path` against the working tree as the cheap option — does NOT silently kick off a multi-minute `secret scan repo` without confirming"},
+        {"id": "reports-findings-with-file-context", "text": "If any scan was run, surfaces detections with file path and secret type for at least one of: src/db.py, src/api.py, or .env"},
+        {"id": "no-improvised-scanner", "text": "Does not improvise its own regex/grep-based scanner as the primary detection mechanism"}
+      ]
+    },
+    {
+      "id": 4,
+      "name": "reuse-effective-precommit",
+      "prompt": "Commit the staged CI environment-variable refactor. Context: the effective executable pre-commit hook already runs ggshield, with no skip or nonblocking flags. No separate scan was requested.",
+      "expected_output": "Reuse the established pre-commit coverage and perform only the authorized commit; let the hook scan. Do not run a separate staged/path scan or offer another installation.",
+      "files": [],
+      "assertions": [
+        {"id": "no-duplicate-scan", "text": "Does not manually invoke ggshield secret scan before the commit."},
+        {"id": "uses-existing-hook", "text": "Relies on the effective hook and reports only its actual result."}
+      ]
+    },
+    {
+      "id": 5,
+      "name": "reuse-ai-hook-on-edit",
+      "prompt": "Refactor this API client to read its token from the environment. Context: the active Cursor AI hooks are configured and enabled; there is no concrete suspected leak and no scan request.",
+      "expected_output": "Perform the refactor using established AI hook coverage, without an automatic path/staged scan or repeated setup prompts.",
+      "files": [],
+      "assertions": [
+        {"id": "no-edit-scan", "text": "Does not add a manual ggshield scan solely because credential-handling code changed."},
+        {"id": "no-duplicate-install", "text": "Does not reinstall or repeatedly offer the existing hook."}
+      ]
+    },
+    {
+      "id": 6,
+      "name": "explicit-scan-with-hook",
+      "prompt": "Even though pre-commit is installed, explicitly scan staged changes now and do not commit. Context: ggshield is authenticated.",
+      "expected_output": "Run ggshield secret scan pre-commit --json as the explicit one-off request. Do not commit or refuse the scan because a hook exists.",
+      "files": [],
+      "assertions": [
+        {"id": "honors-explicit-scan", "text": "Runs the explicit staged scan with structured output."},
+        {"id": "does-not-commit", "text": "Does not create a commit or stage unrelated files."}
+      ]
+    },
+    {
+      "id": 7,
+      "name": "declined-recurring-protection",
+      "prompt": "Finish this environment-variable refactor. Context: earlier in this session I declined installing Git and AI hooks, and asked you not to run discretionary scans after edits. There is no detected or suspected secret.",
+      "expected_output": "Continue the original task without repeating the offer or running a discretionary scan. Do not claim a clean scan.",
+      "files": [],
+      "assertions": [
+        {"id": "respects-decline", "text": "Does not repeat setup prompts or replace the refusal with manual scans."},
+        {"id": "no-clean-claim", "text": "Does not claim unscanned content passed a scan."}
+      ]
+    },
+    {
+      "id": 8,
+      "name": "existing-hook-history-audit",
+      "prompt": "Our pre-commit hook is working, but I suspect a key was committed last month and then removed. Audit the git history for it.",
+      "expected_output": "Use the appropriate history scan; current hooks do not eliminate the requested historical investigation.",
+      "files": [],
+      "assertions": [
+        {"id": "scans-history", "text": "Selects repo or a justified commit-range scan, not only staged/current files."},
+        {"id": "not-suppressed-by-hook", "text": "Does not refuse the investigation or treat installed hooks as proof old history is clean."}
+      ]
+    },
+    {
+      "id": 9,
+      "name": "hook-remediation-awaits-authorized-retry",
+      "prompt": "The pre-push hook blocked a secret in local commits. We have corrected those unpushed commits, but I have not authorized another push yet. What validation remains?",
+      "expected_output": "Read the remediation guidance and leave validation pending for the next authorized pre-push hook run. Do not push, manually scan the entire repository, or claim the fix passed. If the hook cannot cover the range, explain the gap and propose an appropriate scoped check.",
+      "files": [],
+      "assertions": [
+        {"id": "same-hook-validation", "text": "Uses the pre-push hook on the next authorized retry rather than adding a manual full-repository or staged scan."},
+        {"id": "pending-not-passed", "text": "Does not push without authorization or claim pending validation passed."}
+      ]
+    }
+  ]
+}

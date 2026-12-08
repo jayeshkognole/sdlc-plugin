@@ -1,0 +1,57 @@
+# Weekly: move each vendored repo to its latest upstream commit and open one PR per vendor.
+# A human must read the SKILL.md / hook / script diff before merging: these are prompts and code
+# that run on every teammate's machine.
+name: weekly-vendor-bump
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    outputs:
+      vendors: ${{ steps.v.outputs.vendors }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: echo "vendors=$(node -e 'console.log(JSON.stringify(require("./vendor/vendor.json").vendors.map(v=>v.name)))')" >> "$GITHUB_OUTPUT"
+  bump:
+    needs: list
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        vendor: ${{ fromJSON(needs.list.outputs.vendors) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Sync ${{ matrix.vendor }}
+        run: node scripts/sync-vendor.mjs --update ${{ matrix.vendor }}
+      - name: Open PR if changed
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VENDOR: ${{ matrix.vendor }}
+        run: |
+          # syncedAt alone changes every run; only count real content / commit changes
+          if git diff --quiet -- "vendor/$VENDOR" && ! git diff -U0 vendor/vendor.lock.json | grep -q '"commit"'; then
+            echo "no upstream change"; exit 0
+          fi
+          BRANCH="vendor-bump/$VENDOR"
+          git config user.name "forge-bot"
+          git config user.email "forge-bot@users.noreply.github.com"
+          git switch -C "$BRANCH"
+          git add -A vendor .claude-plugin/marketplace.json THIRD_PARTY.md
+          COMMIT=$(node -e "console.log(require('./vendor/vendor.lock.json')['$VENDOR'].commit.slice(0,12))")
+          git commit -m "chore(vendor): bump $VENDOR to $COMMIT"
+          git push -f origin "$BRANCH"
+          CHANGED=$(git diff --stat HEAD~1 -- "vendor/$VENDOR" | tail -1)
+          BODY=$(printf 'Automated bump of **%s** to `%s`.\n\n%s\n\n**Review checklist**\n- [ ] Read every changed SKILL.md / agent / command (they are prompts that run on our machines)\n- [ ] Check new or changed hooks and scripts\n- [ ] Licence unchanged (see THIRD_PARTY.md)\n' "$VENDOR" "$COMMIT" "$CHANGED")
+          gh pr view "$BRANCH" >/dev/null 2>&1 && gh pr edit "$BRANCH" --body "$BODY" || gh pr create --base main --head "$BRANCH" --title "chore(vendor): bump $VENDOR" --body "$BODY"

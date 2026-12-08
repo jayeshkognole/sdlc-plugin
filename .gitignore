@@ -221,3 +221,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Node / OS
+node_modules/
+.DS_Store
+# Forge runtime state (per machine)
+.forge/watch/
+.forge/reports/

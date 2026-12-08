@@ -1,0 +1,26 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: git config --global user.name ci && git config --global user.email ci@example.com && git config --global init.defaultBranch main
+      - run: npm test
+      - name: Marketplace is up to date with vendor/
+        run: |
+          node scripts/build-marketplace.mjs
+          git diff --exit-code -- .claude-plugin/marketplace.json THIRD_PARTY.md
+      - name: Validate plugins
+        run: |
+          npm i -g @anthropic-ai/claude-code
+          claude plugin validate .
+          claude plugin validate plugins/forge

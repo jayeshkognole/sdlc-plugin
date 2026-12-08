@@ -1,0 +1,219 @@
+{
+  "$comment": "Third-party skills vendored into this repo. sync-vendor.mjs copies `include` paths (minus `exclude`) from `repo` at `ref` (or the pinned commit in vendor.lock.json) into vendor/<name>/. Each `plugins` entry becomes a marketplace plugin; `profile` decides which install profile pulls it in. Review the diff of every SKILL.md before merging a bump: they are prompts that run on your machine.",
+  "profiles": {
+    "core": "Always: Forge, Superpowers process skills, agent-browser, mutation and property-based testing.",
+    "design": "UI work: Impeccable (generator), Emil Kowalski (motion), Unslop (audit).",
+    "data": "Backend and database: Supabase Postgres rules, wshobson backend/API/database/architecture.",
+    "security": "Before releases and on security tickets: Cloudflare audit, Trail of Bits, GitGuardian.",
+    "gtm": "Launches: marketing skills, Anthropic sales / support / marketing, hermes docs.",
+    "3d": "3D / WebGL projects: three.js skills."
+  },
+  "vendors": [
+    {
+      "name": "superpowers",
+      "repo": "obra/superpowers",
+      "ref": "main",
+      "license": "MIT",
+      "include": ["."],
+      "exclude": ["tests", "docs", ".github", ".opencode", ".muse-plugin", ".hermes-plugin", ".codex-plugin", "scripts/package-codex-plugin.sh", "scripts/sync-to-codex-plugin.sh"],
+      "plugins": [{ "name": "superpowers", "source": ".", "profile": "core" }]
+    },
+    {
+      "name": "agent-browser",
+      "repo": "vercel-labs/agent-browser",
+      "ref": "main",
+      "license": "Apache-2.0",
+      "include": ["skills/agent-browser", "LICENSE"],
+      "plugins": [
+        {
+          "name": "agent-browser",
+          "source": ".",
+          "strict": false,
+          "skills": ["./skills/agent-browser"],
+          "profile": "core",
+          "description": "Browser automation for agents via the agent-browser CLI (install the CLI with npm i -g agent-browser)."
+        }
+      ]
+    },
+    {
+      "name": "trailofbits-skills",
+      "repo": "trailofbits/skills",
+      "ref": "main",
+      "license": "CC-BY-SA-4.0",
+      "include": [
+        "LICENSE",
+        "plugins/mutation-testing",
+        "plugins/property-based-testing",
+        "plugins/static-analysis",
+        "plugins/variant-analysis",
+        "plugins/differential-review",
+        "plugins/insecure-defaults",
+        "plugins/sharp-edges",
+        "plugins/supply-chain-risk-auditor"
+      ],
+      "exclude": ["tests"],
+      "plugins": [
+        { "name": "mutation-testing", "source": "plugins/mutation-testing", "profile": "core" },
+        { "name": "property-based-testing", "source": "plugins/property-based-testing", "profile": "core" },
+        { "name": "static-analysis", "source": "plugins/static-analysis", "profile": "security" },
+        { "name": "variant-analysis", "source": "plugins/variant-analysis", "profile": "security" },
+        { "name": "differential-review", "source": "plugins/differential-review", "profile": "security" },
+        { "name": "insecure-defaults", "source": "plugins/insecure-defaults", "profile": "security" },
+        { "name": "sharp-edges", "source": "plugins/sharp-edges", "profile": "security" },
+        { "name": "supply-chain-risk-auditor", "source": "plugins/supply-chain-risk-auditor", "profile": "security" }
+      ]
+    },
+    {
+      "name": "impeccable",
+      "repo": "pbakaus/impeccable",
+      "ref": "main",
+      "license": "Apache-2.0",
+      "include": ["plugin", "LICENSE"],
+      "plugins": [{ "name": "impeccable", "source": "plugin", "profile": "design" }]
+    },
+    {
+      "name": "emil-skills",
+      "repo": "emilkowalski/skills",
+      "ref": "main",
+      "license": "MIT",
+      "include": [
+        "LICENSE",
+        "skills/emil-design-eng",
+        "skills/animate",
+        "skills/animation-performance",
+        "skills/improve-animations",
+        "skills/review-animations",
+        "skills/remove-animations"
+      ],
+      "plugins": [
+        {
+          "name": "emil",
+          "source": ".",
+          "strict": false,
+          "skills": ["./skills/emil-design-eng", "./skills/animate", "./skills/animation-performance", "./skills/improve-animations", "./skills/review-animations", "./skills/remove-animations"],
+          "profile": "design",
+          "description": "Emil Kowalski's motion and polish skills (animation, easing, reduced motion). Motion only."
+        }
+      ]
+    },
+    {
+      "name": "unslop",
+      "repo": "heydamir/unslop",
+      "ref": "main",
+      "license": "CC-BY-4.0",
+      "include": ["."],
+      "exclude": [".github"],
+      "plugins": [{ "name": "unslop", "source": ".", "profile": "design" }]
+    },
+    {
+      "name": "supabase-agent-skills",
+      "repo": "supabase/agent-skills",
+      "ref": "main",
+      "license": "MIT",
+      "include": ["skills/supabase-postgres-best-practices", "LICENSE"],
+      "plugins": [
+        {
+          "name": "postgres-best-practices",
+          "source": ".",
+          "strict": false,
+          "skills": ["./skills/supabase-postgres-best-practices"],
+          "profile": "data",
+          "description": "Supabase's prioritised Postgres rules: schema, indexes, migrations, queries, RLS."
+        }
+      ]
+    },
+    {
+      "name": "wshobson-agents",
+      "repo": "wshobson/agents",
+      "ref": "main",
+      "license": "MIT",
+      "include": ["LICENSE", "plugins/backend-development", "plugins/api-scaffolding", "plugins/database-design", "plugins/c4-architecture"],
+      "exclude": [".codex-plugin"],
+      "plugins": [
+        { "name": "backend-development", "source": "plugins/backend-development", "profile": "data" },
+        { "name": "api-scaffolding", "source": "plugins/api-scaffolding", "profile": "data" },
+        { "name": "database-design", "source": "plugins/database-design", "profile": "data" },
+        { "name": "c4-architecture", "source": "plugins/c4-architecture", "profile": "data" }
+      ]
+    },
+    {
+      "name": "cloudflare-security-audit",
+      "repo": "cloudflare/security-audit-skill",
+      "ref": "main",
+      "license": "MIT",
+      "include": ["skills/security-audit", "LICENSE", "README.md"],
+      "plugins": [
+        {
+          "name": "security-audit",
+          "source": ".",
+          "strict": false,
+          "skills": ["./skills/security-audit"],
+          "profile": "security",
+          "description": "Cloudflare's six-phase security audit with JSON report schema and validators (needs Node)."
+        }
+      ]
+    },
+    {
+      "name": "gitguardian-agent-skills",
+      "repo": "GitGuardian/agent-skills",
+      "ref": "main",
+      "license": "MIT",
+      "include": ["skills/create-honeytokens", "skills/scan-secrets", "skills/install-hooks", "LICENSE"],
+      "plugins": [
+        {
+          "name": "gitguardian",
+          "source": ".",
+          "strict": false,
+          "skills": ["./skills/create-honeytokens", "./skills/scan-secrets", "./skills/install-hooks"],
+          "profile": "security",
+          "description": "GitGuardian: plant honeytokens, scan for secrets, install ggshield hooks."
+        }
+      ]
+    },
+    {
+      "name": "marketingskills",
+      "repo": "coreyhaines31/marketingskills",
+      "ref": "main",
+      "license": "MIT",
+      "include": [".claude-plugin/plugin.json", "skills", "tools", "LICENSE", "README.md"],
+      "plugins": [{ "name": "marketing-skills", "source": ".", "profile": "gtm" }]
+    },
+    {
+      "name": "knowledge-work-plugins",
+      "repo": "anthropics/knowledge-work-plugins",
+      "ref": "main",
+      "license": "Apache-2.0",
+      "include": ["LICENSE", "sales", "customer-support", "marketing"],
+      "plugins": [
+        { "name": "sales", "source": "sales", "profile": "gtm" },
+        { "name": "customer-support", "source": "customer-support", "profile": "gtm" },
+        { "name": "marketing", "source": "marketing", "profile": "gtm" }
+      ]
+    },
+    {
+      "name": "hermes",
+      "repo": "divyekant/hermes",
+      "ref": "main",
+      "license": "MIT",
+      "include": [".claude-plugin", "skills", "LICENSE", "README.md"],
+      "plugins": [{ "name": "hermes", "source": ".", "profile": "gtm" }]
+    },
+    {
+      "name": "threejs-skills",
+      "repo": "cloudai-x/threejs-skills",
+      "ref": "main",
+      "license": "MIT",
+      "include": ["skills", "LICENSE", "README.md"],
+      "plugins": [
+        {
+          "name": "threejs",
+          "source": ".",
+          "strict": false,
+          "skills": "auto",
+          "profile": "3d",
+          "description": "three.js topic skills: fundamentals, geometry, materials, lighting, loaders, shaders, post-processing, interaction, R3F."
+        }
+      ]
+    }
+  ]
+}

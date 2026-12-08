@@ -1,0 +1,47 @@
+# .forge/allowed-paths - where Claude may read and write without asking.
+# One glob per line. "**" = any depth, "*" = one segment, "dir/" = everything under dir.
+# Anything not listed makes Claude ask you first (you see the path and the reason).
+# Only humans edit this file (Claude is blocked from writing it). Note widenings in brainstorm/KEY.md "Access changes".
+
+# Forge records
+brainstorm/**
+discovery.md
+spec.md
+mockups/**
+db/**
+gtm/**
+docs/**
+.forge/**
+
+# Source and tests (adjust to your layout)
+src/**
+app/**
+lib/**
+pages/**
+components/**
+server/**
+api/**
+packages/**
+public/**
+migrations/**
+prisma/**
+supabase/**
+tests/**
+test/**
+e2e/**
+__tests__/**
+
+# Project metadata and tool config
+README.md
+CHANGELOG.md
+CLAUDE.md
+package.json
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+tsconfig*.json
+*.config.{js,cjs,mjs,ts}
+pyproject.toml
+requirements*.txt
+.gitignore
+.github/workflows/**

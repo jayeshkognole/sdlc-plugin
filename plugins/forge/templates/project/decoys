@@ -1,0 +1,3 @@
+# .forge/decoys - honeytoken / canary decoy paths (one glob per line).
+# Claude is blocked from reading or writing these, so our own agent never trips a honeytoken.
+# /forge:secure adds entries here after planting honeytokens (via the human).
