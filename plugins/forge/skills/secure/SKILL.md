@@ -24,4 +24,7 @@ Scope defaults to the current branch diff against the base branch (`git diff <ba
 PentAGI is a self-hosted Docker service, not a skill. Only run it when the human explicitly asks, against systems they own or have written permission to test (staging, never production), with a written scope (hosts, time window, what is out of bounds). Check Docker (`/forge:doctor --profile security`). Summarise its report into the same findings table.
 
 ## Output
-Return counts by severity (critical/high/medium/low) for `gates.mjs --security high=<n>,critical=<n>`, a findings table, and write the summary into brainstorm/KEY.md `## Test evidence` (security). Never include secrets in output.
+- Machine scanners (semgrep, gitleaks, npm / pnpm audit, pip-audit) run inside `./verify.sh`; their reports land in `reports/security/` and the gate reads them directly.
+- Findings from the skill-based reviews above (Cloudflare audit, differential review, variant analysis, insecure defaults, pentest): write them to `reports/security/forge-secure.findings.json` as `{ "findings": [{ "id": "...", "severity": "critical|high|medium|low", "title": "...", "where": "file:line" }] }`. Record every real finding: the file can only make the gate stricter. Never delete or edit it to pass a gate.
+- A false positive is the human's call: they add `{ "id", "reason", "until" }` to `security.ignore` in `.forge/config.json`.
+- Show a findings table (severity | file:line | issue | fix) and write the summary into brainstorm/KEY.md `## Test evidence` (security). Never include secrets in output.

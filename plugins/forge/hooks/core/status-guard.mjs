@@ -2,6 +2,7 @@ import path from 'node:path';
 import { matchGlob } from './glob.mjs';
 import { bashPathRefs } from './bash-paths.mjs';
 import { locate, readText, parseFrontmatter, simulateWrite, allow, ask, deny, toolFilePath, WRITE_TOOLS } from './common.mjs';
+import { contractHash } from './confirm.mjs';
 
 // Human-only state transitions recorded in files.
 //   brainstorm/KEY.md : status -> confirmed (the GO), confirmed_by, confirmed_at
@@ -30,6 +31,12 @@ export function checkBrainstormTransition(oldText, newText, rel) {
     if ((before[f] ?? '') !== (after[f] ?? '') && !(now === 'draft' && !after[f])) {
       return deny(`${f} records the human GO and cannot be edited by Claude.`);
     }
+  }
+  if (BUILD_STATES.has(was) && BUILD_STATES.has(now) && contractHash(oldText) !== contractHash(newText)) {
+    return deny(
+      `${key} has a GO: its hypothesis, Q&A, decisions, non-goals, alternatives, acceptance criteria and test plan are frozen. ` +
+        'For a scope change set status: draft and clear confirmed_by / confirmed_at in the same edit, record the question, and ask the human for a new GO.',
+    );
   }
   return allow();
 }

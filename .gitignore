@@ -228,3 +228,5 @@ node_modules/
 # Forge runtime state (per machine)
 .forge/watch/
 .forge/reports/
+# Forge plugin code (overrides the Python "lib/" rule above)
+!plugins/forge/scripts/lib/

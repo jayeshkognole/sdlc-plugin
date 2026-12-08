@@ -175,7 +175,7 @@
       "repo": "coreyhaines31/marketingskills",
       "ref": "main",
       "license": "MIT",
-      "include": [".claude-plugin/plugin.json", "skills", "tools", "LICENSE", "README.md"],
+      "include": [".claude-plugin/plugin.json", "LICENSE", "README.md", "skills/launch", "skills/marketing-plan", "skills/copywriting", "skills/copy-editing", "skills/cro", "skills/product-marketing", "skills/seo-audit", "skills/ai-seo", "skills/schema", "skills/emails", "skills/social", "skills/sales-enablement", "skills/pricing", "skills/onboarding", "skills/signup", "skills/paywalls", "skills/analytics", "skills/churn-prevention", "skills/customer-research", "skills/competitors"],
       "plugins": [{ "name": "marketing-skills", "source": ".", "profile": "gtm" }]
     },
     {

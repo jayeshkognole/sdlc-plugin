@@ -83,13 +83,17 @@ export function parseShell(cmd) {
       endCmd();
       i++;
       while (heredocs.length) {
-        const delim = heredocs.shift();
+        const { delim, owner } = heredocs.shift();
+        const body = [];
         while (i < s.length) {
           const nl = s.indexOf('\n', i);
           const line = s.slice(i, nl < 0 ? s.length : nl);
           i = nl < 0 ? s.length : nl + 1;
           if (line.replace(/^\t+/, '').trim() === delim) break;
+          body.push(line);
         }
+        // kept so guards can inspect code fed to an interpreter (python3 - <<EOF)
+        owner.heredocBody = (owner.heredocBody ? `${owner.heredocBody}\n` : '') + body.join('\n');
       }
       continue;
     }
@@ -122,7 +126,7 @@ export function parseShell(cmd) {
       while (s[j] === ' ') j++;
       const m = s.slice(j).match(/^(['"]?)([A-Za-z_][A-Za-z0-9_]*)\1/);
       if (m) {
-        heredocs.push(m[2]);
+        heredocs.push({ delim: m[2], owner: cur });
         cur.heredoc = true;
         i = j + m[0].length;
       } else {

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // UserPromptSubmit hook. Only a human-typed prompt reaches this hook, so it is the
 // one place (besides the human's own terminal) where a GO or an approval is recorded.
-//   GO PROJ-123            -> brainstorm/PROJ-123.md status: confirmed (+ .forge/go-log.jsonl)
+//   GO PROJ-123            -> brainstorm/PROJ-123.md status: confirmed (+ signed .forge/go-log.jsonl entry)
+//   GO APP-1 APP-2         -> the same for each ticket
 //   /forge:go PROJ-123     -> same, then the skill runs
 //   APPROVE SPEC|MOCKUP|SCHEMA -> spec.md <gate>_status: approved
 import { readStdinJson, projectDirFrom, forgeEnabled } from './core/common.mjs';
@@ -17,12 +18,17 @@ try {
   const intent = parseHumanPrompt(input.prompt);
   if (intent && forgeEnabled(projectDir)) {
     if (intent.kind === 'go') {
-      const r = confirmTicket(projectDir, intent.key, { via: 'prompt' });
-      context(
-        r.ok
-          ? `${r.message} The human has said GO for ${intent.key} only. Run /forge:go ${intent.key} (if not already running) and commit brainstorm/${intent.key}.md and .forge/go-log.jsonl on the forge branch.`
-          : `GO for ${intent.key} was NOT recorded: ${r.message}`,
-      );
+      const keys = intent.keys ?? [intent.key];
+      const results = keys.map((k) => ({ k, r: confirmTicket(projectDir, k, { via: 'prompt' }) }));
+      const ok = results.filter((x) => x.r.ok).map((x) => x.k);
+      const lines = results.map((x) => (x.r.ok ? x.r.message : `GO for ${x.k} was NOT recorded: ${x.r.message}`));
+      if (ok.length) {
+        lines.push(
+          `The human has said GO for ${ok.join(', ')} only. Run /forge:go for each, one at a time (${ok[0]} first if not already running); ` +
+            'commit brainstorm/KEY.md and .forge/go-log.jsonl on each forge/KEY branch.',
+        );
+      }
+      context(lines.join(' '));
     } else {
       const r = approveSpecGate(projectDir, intent.gate, { via: 'prompt' });
       context(r.ok ? `${r.message} Continue with the next new-app step.` : `Approval NOT recorded: ${r.message}`);

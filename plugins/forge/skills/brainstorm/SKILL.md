@@ -1,6 +1,6 @@
 ---
 name: brainstorm
-description: Analyse a Jira feature or bug (by key, e.g. PROJ-123), read the relevant code and history, and ask questions until everything is resolved, recording analysis, Q&A, decisions and Given/When/Then acceptance criteria in brainstorm/KEY.md. Use when the user mentions a Jira ticket, bug or feature to work on. Never writes production code.
+description: Analyse a ticket (local backlog APP-12, GitHub issue GH-34 or Jira PROJ-123), read the relevant code and history, and ask questions until everything is resolved, recording analysis, Q&A, decisions and Given/When/Then acceptance criteria in brainstorm/KEY.md. Use when the user mentions a ticket, bug or feature to work on. Never writes production code.
 ---
 
 # Forge brainstorm KEY
@@ -11,8 +11,12 @@ Stance: never agree by default. Stress-test the ask, including the human's ideas
 
 ## 1. Intake
 - Create the record: `node "$FORGE/scripts/forge.mjs" new-brainstorm KEY --type feature|bug --title "<summary>"` (no-op if it exists; then continue from where it stopped).
-- Fetch the issue with the Atlassian MCP tools (e.g. `getJiraIssue`): summary, description, acceptance criteria, comments, attachments, linked issues, status, reporter. If Jira is not connected, ask the user to paste the ticket text (and suggest `/forge:doctor`).
-- Fill `## What Jira asked` (faithful summary + link) and set `jira:` in frontmatter.
+- Read the ticket from the tracker (`tracker.type` in `.forge/config.json`):
+  - local: `backlog/KEY.md` (goal, requirements, not-to-have, ACs from the spec).
+  - github: `gh issue view <n> --comments` (KEY `GH-<n>`).
+  - jira: Atlassian MCP tools (e.g. `getJiraIssue`): summary, description, acceptance criteria, comments, attachments, linked issues, status, reporter. If Jira is not connected, ask the user to paste the ticket text (and suggest `/forge:doctor`).
+- Fill `## What was asked` (faithful summary + link or path) and set `ticket:` in frontmatter.
+- Express mode (ticket created by `/forge:backlog` from an approved spec, ACs already there): keep the questions to what the spec does not answer; the hypothesis and code-fit checks still apply.
 
 ## 2. Analysis
 - Read `discovery.md` for related past changes and the linked `brainstorm/*.md` files.
@@ -28,7 +32,7 @@ Stance: never agree by default. Stress-test the ask, including the human's ideas
 - First pass, about the problem (who uses it, what problem, constraints, how it is handled today, how success is measured, what is out of scope): ask open questions without options, so the answer is not anchored.
 - Then, for decisions between known choices: offer options.
 - Record each as `Q<n>` / `A<n> (answered by <name>, <where>)` under `## Questions and answers`, and each resulting decision as `D<n> - decision - reason` under `## Decisions`.
-- If stakeholders must answer, offer to post the open questions as a Jira comment (`addCommentToJiraIssue`) - only after the user agrees.
+- If stakeholders must answer, offer to post the open questions on the ticket (Jira `addCommentToJiraIssue` or `gh issue comment`) - only after the user agrees.
 - Keep going until no open question remains. Do not guess.
 
 ## 4. Acceptance criteria and test plan
@@ -47,5 +51,5 @@ Stance: never agree by default. Stress-test the ask, including the human's ideas
 ## 7. Hand over for GO
 - As soon as the brainstorm is finalised (no open questions), write/update `## What changed` in brainstorm/KEY.md as the agreed plan: chosen option, decisions, files/areas to touch. Re-update it whenever the human asks for changes. (/forge:go later replaces it with what was actually built.)
 - Show a short summary: hypothesis, chosen option, decisions, non-goals, ACs, Goldfish verdict and any accepted findings, risks, files likely touched, any access outside the allowlist.
-- Tell the human: "If this is right, type `GO KEY`." A hook records the GO (status confirmed, name, timestamp). You must never set `status: confirmed`; the guard blocks it.
+- Tell the human: "If this is right, type `GO KEY`." A hook records the GO (status confirmed, name, timestamp, signed). You must never set `status: confirmed`; the guard blocks it. After GO the hypothesis, Q&A, decisions, non-goals, alternatives, ACs and test plan are frozen; changing them means status back to draft and a new GO.
 - The status stays `draft` until then. If the human wants changes, update the file and ask again.

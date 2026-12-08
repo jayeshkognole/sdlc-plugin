@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseShell, commandName } from './shell.mjs';
+import { inlineScripts } from './inline.mjs';
 
 // Commands whose path arguments are written / modified.
 const WRITE_CMDS = new Set(['rm', 'rmdir', 'mv', 'cp', 'touch', 'mkdir', 'tee', 'truncate', 'ln', 'chmod', 'chown', 'dd', 'install', 'rsync', 'unlink', 'shred']);
@@ -63,7 +64,16 @@ export function bashPathRefs(command, cwd) {
       refs.push({ path: a, write: isWriteCmd || (cmd === 'git' && ['rm', 'mv', 'checkout', 'restore'].includes(gitSub)), cmd: gitSub ? `git ${gitSub}` : cmd, cwd: cur });
     }
   }
+  // Paths named inside interpreter code (node -e, python3 -c, heredocs, script files).
+  for (const s of inlineScripts(command, cwd)) {
+    for (const p of s.paths) refs.push({ path: p, write: s.writes, cmd: `${s.interp} (${s.source})`, cwd: s.cwd });
+  }
   return refs;
+}
+
+/** Interpreter code that writes files but names no path Forge can check. */
+export function opaqueWrites(command, cwd) {
+  return inlineScripts(command, cwd).filter((s) => s.writes && s.source !== 'file' && !s.paths.length);
 }
 
 function looksLikePath(a, cwd) {

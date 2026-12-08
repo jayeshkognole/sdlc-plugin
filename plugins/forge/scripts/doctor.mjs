@@ -101,6 +101,27 @@ if (pyProject || profiles.has('python')) {
   add('Python', py.ok ? 'pass' : 'skip', py.ok ? `${py.out} (not required: no Python project files)` : 'not required');
 }
 
+// --- verify.sh toolchain (scanners and helpers) ---------------------------------
+if (!quick) {
+  const tool = (area, cmd, args, fix, why) => {
+    const r = run(cmd, args);
+    add(area, r.ok ? 'pass' : 'warn', r.ok ? r.out.split('\n')[0].slice(0, 80) : `${cmd} not found (${why})`, fix);
+  };
+  tool('gitleaks', 'gitleaks', ['version'], 'brew install gitleaks', 'secret scan in verify.sh');
+  tool('semgrep', 'semgrep', ['--version'], 'brew install semgrep  (or pipx install semgrep)', 'SAST in verify.sh');
+  if (pyProject) {
+    tool('pip-audit', 'pip-audit', ['--version'], 'pipx install pip-audit  (or install uv: uvx pip-audit)', 'Python dependency audit');
+    tool('uv', 'uv', ['--version'], 'curl -LsSf https://astral.sh/uv/install.sh | sh', 'Python envs, uvx tools, cookiecutter templates');
+  }
+}
+
+// --- Forge records -------------------------------------------------------------------------
+{
+  const { keyPath } = await import('../hooks/core/sign.mjs');
+  const kp = keyPath();
+  add('Signing key', fs.existsSync(kp) ? 'pass' : 'warn', fs.existsSync(kp) ? `${kp} (signs GO / approvals / red runs)` : `${kp} not created yet (made on the first GO)`, 'Type a GO or APPROVE in Claude Code once');
+}
+
 // --- Playwright / agent-browser ----------------------------------------------
 if (!quick) {
   const pw = run('npx', ['--no-install', 'playwright', '--version']);
@@ -155,7 +176,15 @@ if (fs.existsSync(manifest)) {
   add('Vendored skills', missing.length ? 'warn' : 'pass', missing.length ? `not vendored yet: ${missing.map((v) => v.name).join(', ')}` : `${wanted.length} pinned repos present for ${[...profiles].join(',')}`, 'node scripts/sync-vendor.mjs (in the Forge repo), then commit');
 }
 
-add('Jira (Atlassian MCP)', 'manual', 'checked by the doctor skill with the Atlassian MCP tools', 'Connect the Atlassian connector (claude.ai Settings > Connectors) or `claude mcp add` the Atlassian remote MCP server');
+let trackerType = 'local';
+try {
+  trackerType = JSON.parse(fs.readFileSync(path.join(projectDir, '.forge/config.json'), 'utf8')).tracker?.type ?? 'local';
+} catch {
+  /* not initialised */
+}
+if (trackerType === 'jira') add('Jira (Atlassian MCP)', 'manual', 'checked by the doctor skill with the Atlassian MCP tools', 'Connect the Atlassian connector (claude.ai Settings > Connectors) or `claude mcp add` the Atlassian remote MCP server');
+else if (trackerType === 'github') add('Tracker', gh.missing ? 'fail' : 'pass', gh.missing ? 'tracker is github but gh is not installed' : 'GitHub Issues via gh', 'brew install gh && gh auth login');
+else add('Tracker', 'pass', 'local backlog/ (no external tracker needed)');
 
 // --- Output ------------------------------------------------------------------------
 const icon = { pass: 'PASS', warn: 'WARN', fail: 'FAIL', skip: 'SKIP', manual: 'TODO' };

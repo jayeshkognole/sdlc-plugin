@@ -6,20 +6,22 @@ status: draft
 confirmed_by:
 confirmed_at:
 created: {{DATE}}
-jira: 
+ticket: 
 pr: 
 ---
 
 <!--
 status: draft -> confirmed (human only: type "GO {{KEY}}") -> built -> merged
 Claude may never set "confirmed" or edit confirmed_by / confirmed_at (a hook blocks it).
+After GO these sections are frozen: Hypothesis, What was asked, Non-goals, Alternatives rejected, Questions and answers,
+Decisions, Acceptance criteria, Test plan. Changing them = status back to draft + a new GO.
 -->
 
 ## Hypothesis
 <!-- 2-3 sentences: who, what problem, what outcome; confirmed by the human before the Goldfish review -->
 
-## What Jira asked
-<!-- verbatim summary + link; include comments, attachments and linked issues that matter -->
+## What was asked
+<!-- faithful summary + link / path of the ticket (backlog/KEY.md, GitHub issue or Jira); include comments, attachments and linked issues that matter -->
 
 ## Analysis
 <!-- what is asked, what is ambiguous, impacted areas (files/modules), risks, options with trade-offs, chosen option -->

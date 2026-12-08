@@ -1,6 +1,6 @@
 ## {{KEY}}: {{TITLE}}
 
-Jira: {{JIRA_URL}}
+Ticket: {{TICKET_URL}}
 Brainstorm: `brainstorm/{{KEY}}.md` (GO by {{CONFIRMED_BY}} at {{CONFIRMED_AT}})
 
 ### What changed
@@ -24,14 +24,17 @@ Brainstorm: `brainstorm/{{KEY}}.md` (GO by {{CONFIRMED_BY}} at {{CONFIRMED_AT}})
 ```
 </details>
 
-### Gates
+### Gates (`./verify.sh {{KEY}}`, paste `.forge/reports/{{KEY}}-gates.md`)
 | Gate | Threshold | Result |
 |------|-----------|--------|
-| All tests | 100% passing | |
+| Format / lint / type-check / build | pass | |
+| Unit tests | 100% passing | |
 | Coverage on changed lines | >= {{COV}}% | |
 | Mutation score on changed code | >= {{MUT}}% | |
-| Playwright e2e + axe | no failures, no serious/critical | |
-| Security pass | no high/critical open | |
+| Playwright e2e + axe | no failures | |
+| Security scanners (semgrep, gitleaks, audit, /forge:secure) | no open high/critical; all ran | |
+| Dependency licences | all allowed | |
+| Red run | signed `.forge/red/{{KEY}}.json` matches the red commit | |
 
 ### Security summary
 ...
