@@ -81,6 +81,7 @@ test('test protection: committed tests need the human, new tests do not', () => 
   assert.equal(pre(dir, 'Bash', { command: 'rm tests/app.test.ts' }), 'ask');
   assert.equal(pre(dir, 'Bash', { command: 'npx vitest run -u' }), 'ask');
   assert.equal(pre(dir, 'Bash', { command: 'npx vitest run' }), 'allow');
+  sh(dir, 'git', ['commit', '-q', '--allow-empty', '-m', 'test(PROJ-1): red']);
   assert.equal(pre(dir, 'Edit', { file_path: path.join(dir, 'src/app.ts'), old_string: '1', new_string: '2' }), 'allow');
 });
 
@@ -125,6 +126,22 @@ test('status guard: discovery.md is append-only', () => {
   assert.equal(pre(dir, 'Bash', { command: 'echo "x" >> discovery.md' }), 'allow');
 });
 
+test('bash: cd then relative write resolves in the new directory', () => {
+  const dir = makeProject();
+  write(dir, 'src/sub/keep.txt', 'x');
+  assert.equal(pre(dir, 'Bash', { command: 'cd src/sub && cat > new.md <<EOF\nhi\nEOF' }), 'allow');
+  assert.equal(pre(dir, 'Bash', { command: 'cd private && cat > new.md <<EOF\nhi\nEOF' }), 'ask');
+  assert.equal(pre(dir, 'Bash', { command: `cd ${dir}` }), 'allow');
+  assert.equal(pre(dir, 'Bash', { command: 'ls node_modules/.bin test-results' }), 'allow');
+});
+
+test('git guard: a chained switch -c then commit runs on the new branch', () => {
+  const dir = makeProject();
+  assert.equal(pre(dir, 'Bash', { command: 'git switch -c forge/PROJ-1-x && git commit -m "test(PROJ-1): red"' }), 'allow');
+  assert.equal(pre(dir, 'Bash', { command: 'git switch -c forge/PROJ-1-x && git commit -m "wip"' }), 'deny');
+  assert.equal(pre(dir, 'Bash', { command: 'git switch main && git commit -m "feat(PROJ-1): x"' }), 'deny');
+});
+
 test('git guard: branches, pushes, merges and commit format', () => {
   const dir = makeProject();
   assert.equal(pre(dir, 'Bash', { command: 'git commit -m "feat(PROJ-1): x"' }), 'deny', 'no commits on main');
@@ -148,4 +165,23 @@ test('session start hook reports state only in Forge projects', () => {
   assert.match(r.json.hookSpecificOutput.additionalContext, /PROJ-3=draft/);
   const plain = makeProject({ init: false });
   assert.equal(runHook('session-start.mjs', { cwd: plain }).json, null);
+});
+
+test('TDD: production code is blocked on forge/KEY branch until test(KEY): red is committed', () => {
+  const dir = makeProject();
+  sh(dir, 'git', ['switch', '-q', '-c', 'forge/PROJ-9-thing']);
+  const code = { file_path: path.join(dir, 'src/feature.ts'), content: 'x' };
+  assert.equal(pre(dir, 'Write', code), 'deny');
+  assert.equal(pre(dir, 'Bash', { command: 'echo x > src/feature.ts' }), 'deny');
+  assert.equal(pre(dir, 'Write', { file_path: path.join(dir, 'tests/feature.test.ts'), content: 'x' }), 'allow');
+  assert.equal(pre(dir, 'Write', { file_path: path.join(dir, 'brainstorm/PROJ-9.md'), content: 'x' }), 'allow');
+  write(dir, 'tests/feature.test.ts', 'test("f", () => {});\n');
+  sh(dir, 'git', ['add', '-A']);
+  sh(dir, 'git', ['commit', '-q', '-m', 'test(PROJ-9): red']);
+  assert.equal(pre(dir, 'Write', code), 'allow');
+});
+
+test('TDD guard ignores non-forge branches', () => {
+  const dir = makeProject();
+  assert.equal(pre(dir, 'Write', { file_path: path.join(dir, 'src/feature.ts'), content: 'x' }), 'allow');
 });

@@ -1,6 +1,6 @@
 ---
 name: watch
-description: Start or handle the background Playwright watchdog that reruns e2e tests on file changes and/or a timer, quarantines flaky tests, and on a real regression reproduces it, writes a failing test, fixes it on a forge/fix-e2e-* branch and opens a PR - escalating to the human after 3 attempts. Use when the user wants continuous e2e protection or the watchdog reports a failure.
+description: Start or handle the background Playwright watchdog that reruns e2e tests on file changes and/or a timer, quarantines flaky tests, and on a real regression reproduces it, writes a failing test, fixes it on a forge/fix-e2e-* branch and opens a PR - escalating to the human after 3 failed fix attempts (the 4th failing run with the same signature exits 3). Use when the user wants continuous e2e protection or the watchdog reports a failure.
 ---
 
 # Forge watch

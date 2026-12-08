@@ -9,7 +9,7 @@ The fastest way: clone the repo, open Claude Code in it and say **"install this 
 | Claude Code (CLI, desktop or IDE extension) | runs the plugins | `claude --version` |
 | Node.js >= 22.20 | Forge hooks and scripts | `node --version` |
 | git | everything is recorded in Git | `git --version` |
-| GitHub CLI, logged in | opening PRs | `gh auth status` |
+| GitHub CLI, logged in (optional) | Forge opening PRs itself; otherwise you open the PR from the pushed-branch link | `gh auth status` |
 | Atlassian connector (Jira) | `/forge:brainstorm`, Jira updates | `/forge:doctor` |
 | Playwright + chromium (per project) | e2e tests, watchdog | `npx playwright --version` |
 | agent-browser CLI (optional) | browser access for the agent | `agent-browser --version` |

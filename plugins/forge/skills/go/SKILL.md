@@ -1,6 +1,6 @@
 ---
 name: go
-description: Build a Jira ticket after the human GO - gate check, forge/KEY branch, plan, red tests first, minimum code to green, refactor, quality gates (changed-line coverage, mutation score, security, design, Playwright + axe), PR with evidence, Jira transition and ledger. Use when the human types "GO KEY" or "/forge:go KEY", or a ticket's brainstorm is confirmed.
+description: Build a Jira ticket after the human GO - gate check, forge/KEY branch, plan, red tests first, minimum code to green, refactor, quality gates (changed-line coverage, mutation score, security, design, Playwright + axe), PR with evidence, Jira transition, discovery.md entry and spec.md sync. Use when the human types "GO KEY" or "/forge:go KEY", or a ticket's brainstorm is confirmed.
 ---
 
 # Forge go KEY
@@ -9,12 +9,12 @@ description: Build a Jira ticket after the human GO - gate check, forge/KEY bran
 
 ## Stage 0 - Gate
 - `node "$FORGE/scripts/forge.mjs" gate KEY`. Exit 1 -> STOP: tell the human the reason; nothing is implemented without a recorded GO (they type `GO KEY`).
-- `node "$FORGE/scripts/doctor.mjs" --quick`. Failing checks that block this work (git, gh, Node) -> STOP with the fix.
+- `node "$FORGE/scripts/doctor.mjs" --quick`. Failing checks that block this work (git, Node) -> STOP with the fix.
 - GO covers: the branch, tests and code inside the allowlist, pushing that branch, opening the PR, moving THIS Jira ticket. It does NOT cover: merging, pushing to main, widening access, editing existing tests, touching secrets, other tickets.
 
 ## Stage 1 - Branch
 - Working tree must be clean (`git status --porcelain` empty) else STOP and ask.
-- `git fetch` then `git switch -c forge/KEY-<short-kebab-name> origin/<baseBranch>` (base from `.forge/config.json`). Commit `brainstorm/KEY.md` and `.forge/go-log.jsonl` as `docs(KEY): brainstorm confirmed`.
+- Base branch: the one the user named (`/forge:go KEY --base <branch>` or in their message), else `baseBranch` in `.forge/config.json` (default `master`). `git fetch` then `git switch -c forge/KEY-<short-kebab-name> origin/<base>`. Commit `brainstorm/KEY.md` and `.forge/go-log.jsonl` as `docs(KEY): brainstorm confirmed`.
 
 ## Stage 2 - Plan
 - Use `superpowers:writing-plans` to write the plan into `## Plan` of brainstorm/KEY.md: AC -> tests -> files -> steps. Small steps, each testable.
@@ -26,6 +26,7 @@ description: Build a Jira ticket after the human GO - gate check, forge/KEY bran
 - Paste the failing output summary into `## Test evidence` (Red). Commit tests only: `test(KEY): red`.
 
 ## Stage 4 - Green
+- A hook blocks writing production code until the `test(KEY): red` commit exists.
 - Write the minimum code to pass. Run the WHOLE suite, not just new tests.
 - Committed tests are protected: a hook asks the human before any edit. Do not weaken, skip (`.skip`, `xit`, `@pytest.mark.skip`), or delete tests, and do not update snapshots to hide failures. If a test is truly wrong, explain why and let the human approve; record it under `## Test changes approved`.
 - Paste the green summary into `## Test evidence`. Commit `feat(KEY): green` (or `fix(KEY): green` for bugs).
@@ -34,6 +35,7 @@ description: Build a Jira ticket after the human GO - gate check, forge/KEY bran
 - Improve names, duplication, structure with the suite green after each step. Commit `refactor(KEY): ...` if anything changed.
 
 ## Stage 6 - Gates
+- Preferred: run `./verify.sh KEY` (project root; unit + integration, e2e, mutation, gates; exit 0 = all pass). It does not run security: that stays `/forge:secure` below. If it fails, fix and rerun. The manual steps below are the fallback when verify.sh is missing.
 - Run the suite with LCOV coverage, then mutation testing on changed files (Stryker `--mutate <changed files>` with the json reporter, or mutmut with `mutmut export-cicd-stats`).
 - Security: run `/forge:secure` on the diff; note counts by severity.
 - Design (UI changes): run the `impeccable` audit and `unslop` on changed screens; fix serious issues.
@@ -43,16 +45,41 @@ description: Build a Jira ticket after the human GO - gate check, forge/KEY bran
 - Use `superpowers:verification-before-completion` before claiming success.
 
 ## Stage 7 - PR and Jira
-- Fill `## What changed`. Set frontmatter `status: built` and `pr:`.
+- Update `## What changed` in brainstorm/KEY.md from the planned entry to what was actually built (files, migrations, flags, PR link). Set frontmatter `status: built` and `pr:`.
 - `git push -u origin forge/KEY-...`.
-- PR body from `$FORGE/templates/pr-body.md` (Jira link, brainstorm link, GO by/at, AC -> tests table, red and green output, gates table, security summary, approved test/access changes). `gh pr create --base <baseBranch> --title "KEY: <summary>" --body-file <tmp file>`.
+- PR body from `$FORGE/templates/pr-body.md` (Jira link, brainstorm link, GO by/at, AC -> tests table, red and green output, gates table, security summary, approved test/access changes). 
+  - If `gh` is installed and authenticated: `gh pr create --base <base> --title "KEY: <summary>" --body-file <file>`.
+  - Otherwise (SSH/git only; SSH cannot create PRs, that is a GitHub API call): do not save the body to a file; take the "Create a pull request" link from the `git push` output (or build `https://github.com/<owner>/<repo>/compare/<base>...forge/KEY-...?expand=1` from `git remote get-url origin`), and tell the human: "Open this link and paste the description below." followed by the PR title and the full PR body printed in the chat. Set `pr:` once they give the PR number/URL.
 - Jira: comment with the PR link (`addCommentToJiraIssue`) and move to `jira.reviewTransition` from config (`getTransitionsForJiraIssue` -> `transitionJiraIssue`). Only this ticket.
 
-## Stage 8 - Ledger
-- Run `/forge:ledger KEY` (append the discovery.md block) and push it to the same PR as `docs(KEY): ledger`.
+## Stage 8 - Discovery (final step)
+- Skeleton: `node "$FORGE/scripts/forge.mjs" discovery-entry KEY`. Fill 5 short lines from brainstorm/KEY.md, the PR and Jira, e.g.:
+  ```
+  ### PROJ-123 - 2026-12-07
+  Ask:       Export invoices as CSV from the billing page
+  Confirmed: CSV only (no XLSX), current filters respected, max 50k rows
+  Changed:   api/invoices/export.ts, ui/BillingTable.tsx, 14 tests added
+  Result:    PR #87 opened; Jira -> In Review
+  Detail:    brainstorm/PROJ-123.md
+  ```
+- APPEND to the end of `discovery.md` (append-only; a hook blocks edits to existing blocks). One block per ticket; if one exists, append `### KEY - date (update)` with only the Result line.
+- Commit `docs(KEY): discovery` and push to the same PR. After merge, append an update block and set `status: merged`.
+
+## Stage 9 - Spec sync (final step)
+`spec.md` is the technical record of the whole application; keep it true after every ticket.
+- If `spec.md` does not exist: say once "no spec.md; run /forge:spec to start one" and stop here.
+- Read brainstorm/KEY.md (hypothesis, decisions, ACs, non-goals, what changed) and the discovery entry, then read spec.md. Find every section this ticket affects or contradicts: features (3), journeys (4), screens (5), data model (6), integrations (7), non-functional (8), security (9), tech stack decisions (10), operations (11), open questions (13).
+- Update those sections in place so they describe the app as it is now:
+  - new feature: add the next `F-nn` with trigger/inputs/outputs/states and its ACs (`AC-nn.m`) from the brainstorm; tag `(KEY)`.
+  - changed behaviour or a changed decision (the thought process differs from what spec.md says): rewrite that part, add `(changed by KEY: <reason>)`; never leave both old and new as if both were true.
+  - resolved open questions: move the answer into the right section and remove it from 13.
+  - bugs that only restore specified behaviour: no section change.
+- Append one line to `## 14. Change log` (create the section if missing): `KEY - date - sections changed - what and why - brainstorm/KEY.md`. Even for "no spec change", log `no spec change`.
+- Never touch the frontmatter approval fields (`*_status`, `*_approved_by`, `*_approved_at`; a hook blocks it). The human reviews spec changes in the PR.
+- Commit `docs(KEY): spec` and push to the same PR. This is the last step of /forge:go.
 
 ## Scope change
-If at any point the work needs something outside the confirmed brainstorm (new behaviour, other files/areas, a different option): STOP, add the question to brainstorm/KEY.md, set `status: draft` and clear `confirmed_by`/`confirmed_at`, and ask the human for a new `GO KEY`.
+If at any point the work needs something outside the confirmed brainstorm (new behaviour, other files/areas, a different option, anything listed in `## Non-goals` or `## Alternatives rejected`): STOP, add the question to brainstorm/KEY.md, set `status: draft` and clear `confirmed_by`/`confirmed_at`, and ask the human for a new `GO KEY`.
 
 ## Never
 Merge the PR, push to main, edit `.forge/*` control files or Claude settings, touch secrets, lower gates, or continue after a failed stage without telling the human.

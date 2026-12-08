@@ -1,5 +1,5 @@
 {
-  "baseBranch": "main",
+  "baseBranch": "master",
   "gates": {
     "changedLineCoverage": 90,
     "mutationScore": 70,
@@ -11,5 +11,6 @@
   "e2e": { "command": "npx playwright test", "resultsDir": "test-results" },
   "watchdog": { "trigger": "both", "intervalMinutes": 15, "maxAttempts": 3 },
   "jira": { "projectKey": "", "reviewTransition": "In Review", "doneTransition": "Done" },
+  "brainstorm": { "freshReview": "auto" },
   "askOnUncoveredSearch": true
 }

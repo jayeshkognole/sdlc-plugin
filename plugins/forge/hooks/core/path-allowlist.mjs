@@ -73,7 +73,7 @@ export function checkPathAllowlist(toolName, input, ctx) {
   if (toolName === 'Bash') {
     const results = [];
     for (const ref of bashPathRefs(input.command ?? '', ctx.cwd)) {
-      const r = classifyPath(ctx, ref.path, { write: ref.write, kind: 'search' });
+      const r = classifyPath(ctx, ref.path, { write: ref.write, kind: 'search', cwd: ref.cwd });
       if (r.decision !== 'allow') results.push({ ...r, reason: `${r.reason} (in \`${ref.cmd}\`)` });
     }
     const worst = results.find((r) => r.decision === 'deny') ?? results.find((r) => r.decision === 'ask');

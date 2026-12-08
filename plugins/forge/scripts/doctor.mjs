@@ -82,10 +82,10 @@ if (gitV.ok) {
   }
 }
 const gh = run('gh', ['--version']);
-if (gh.missing) add('GitHub CLI', 'fail', 'gh not installed (needed to open PRs)', 'brew install gh  (or https://cli.github.com) then gh auth login');
+if (gh.missing) add('GitHub CLI', 'pass', 'gh not installed (optional: without it Forge pushes the branch and you open the PR from the printed link)', '');
 else {
   const auth = run('gh', ['auth', 'status']);
-  add('GitHub CLI', auth.ok ? 'pass' : 'fail', auth.ok ? 'gh authenticated' : 'gh not authenticated', 'gh auth login');
+  add('GitHub CLI', auth.ok ? 'pass' : 'warn', auth.ok ? 'gh authenticated (Forge can open the PR)' : 'gh installed but not authenticated (optional)', 'gh auth login');
 }
 
 // --- Node / Python ----------------------------------------------------------

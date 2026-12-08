@@ -13,19 +13,26 @@ const GIT_SAFE = new Set(['add', 'commit', 'push', 'pull', 'fetch', 'status', 'b
  */
 export function bashPathRefs(command, cwd) {
   const refs = [];
+  let cur = cwd; // `cd X && cmd` runs cmd in X
   for (const c of parseShell(command)) {
     for (const r of c.redirects) {
       if (r.op === '<<<') continue;
-      refs.push({ path: r.target, write: r.op !== '<', cmd: 'redirect' });
+      refs.push({ path: r.target, write: r.op !== '<', cmd: 'redirect', cwd: cur });
     }
     const { cmd, index } = commandName(c.argv);
     if (!cmd) continue;
     const args = c.argv.slice(index + 1);
+    if (cmd === 'cd') {
+      // cd reads no content; remember where later commands run
+      const t = args.find((a) => !a.startsWith('-'));
+      if (t && !t.includes('$') && !t.includes('`')) cur = path.resolve(cur, t.replace(/^~(?=\/|$)/, process.env.HOME ?? '~'));
+      continue;
+    }
     const isWriteCmd = WRITE_CMDS.has(cmd) || (cmd === 'sed' && args.some((a) => /^-[a-zA-Z]*i/.test(a) || a.startsWith('--in-place'))) || (cmd === 'perl' && args.some((a) => /^-[a-zA-Z]*i/.test(a)));
 
     // Executing a script by path: ./x.sh or scripts/x.sh
     const exe = c.argv[index];
-    if (exe.includes('/')) refs.push({ path: exe, write: false, cmd });
+    if (exe.includes('/')) refs.push({ path: exe, write: false, cmd, cwd: cur });
 
     let afterDoubleDash = false;
     let gitSub = null;
@@ -43,17 +50,17 @@ export function bashPathRefs(command, cwd) {
         if (eq < 0) continue;
         a = a.slice(eq + 1);
       }
-      if (!looksLikePath(a, cwd)) continue;
+      if (!looksLikePath(a, cur)) continue;
       if (cmd === 'git' && !afterDoubleDash) {
         // git refs like origin/main look like paths; only count args that exist on disk
-        if (!fs.existsSync(path.resolve(cwd, a))) continue;
+        if (!fs.existsSync(path.resolve(cur, a))) continue;
         if (GIT_SAFE.has(gitSub) && a !== gitSub) {
           // `git add .` / `git checkout -- file` style - adding is not reading contents
           if (['add', 'commit', 'status', 'ls-files', 'stash'].includes(gitSub)) continue;
         }
       }
       if (cmd === 'git' && a === gitSub) continue;
-      refs.push({ path: a, write: isWriteCmd || (cmd === 'git' && ['rm', 'mv', 'checkout', 'restore'].includes(gitSub)), cmd: gitSub ? `git ${gitSub}` : cmd });
+      refs.push({ path: a, write: isWriteCmd || (cmd === 'git' && ['rm', 'mv', 'checkout', 'restore'].includes(gitSub)), cmd: gitSub ? `git ${gitSub}` : cmd, cwd: cur });
     }
   }
   return refs;

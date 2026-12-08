@@ -4,7 +4,7 @@
 //   forge.mjs gate KEY                 stage-0 check for /forge:go (exit 1 if not GO'd)
 //   forge.mjs access [check <path>...] show the allowlist, or check paths
 //   forge.mjs new-brainstorm KEY [--type feature|bug] [--title "..."]
-//   forge.mjs ledger-entry KEY         print a discovery.md block skeleton for KEY
+//   forge.mjs discovery-entry KEY         print a discovery.md block skeleton for KEY
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -74,7 +74,7 @@ function suggest(s) {
   if (n.spec === 'approved' && n.mockup !== 'approved') return n.mockup === 'missing' ? 'Next: /forge:mockup.' : 'Iterate on the mockup; the human approves with "APPROVE MOCKUP".';
   if (n.mockup === 'approved' && n.schema !== 'approved') return n.schema === 'missing' ? 'Next: /forge:db.' : 'Review db/schema.md; the human approves with "APPROVE SCHEMA".';
   if (n.schema === 'approved' && n.scaffold === 'missing') return 'Next: /forge:scaffold.';
-  return 'Pick a Jira ticket: /forge:brainstorm KEY. After a merge: /forge:ledger KEY and /forge:launch.';
+  return 'Pick a Jira ticket: /forge:brainstorm KEY. After a merge: append a discovery update (/forge:go Stage 8) and /forge:launch.';
 }
 
 function gate(key) {
@@ -106,7 +106,7 @@ function newBrainstorm(key) {
   return { created: true, path: rel };
 }
 
-function ledgerEntry(key) {
+function discoveryEntry(key) {
   const fm = parseFrontmatter(readText(path.join(projectDir, 'brainstorm', `${key}.md`)) ?? '');
   return fs
     .readFileSync(path.join(TEMPLATES, 'discovery-entry.md'), 'utf8')
@@ -132,11 +132,11 @@ try {
     case 'new-brainstorm':
       out = newBrainstorm(rest[0]);
       break;
-    case 'ledger-entry':
-      out = ledgerEntry(rest[0]);
+    case 'discovery-entry':
+      out = discoveryEntry(rest[0]);
       break;
     default:
-      out = 'usage: forge.mjs status|gate KEY|access [check <path>...]|new-brainstorm KEY|ledger-entry KEY [--project dir] [--json]';
+      out = 'usage: forge.mjs status|gate KEY|access [check <path>...]|new-brainstorm KEY|discovery-entry KEY [--project dir] [--json]';
       code = 2;
   }
 } catch (e) {

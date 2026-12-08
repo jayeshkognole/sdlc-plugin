@@ -58,7 +58,7 @@ test('shell: heredoc bodies are skipped and commit messages extracted', () => {
 
 test('commit format and branch keys', () => {
   assert.ok(COMMIT_RE.test('test(PROJ-12): red'));
-  assert.ok(COMMIT_RE.test('docs(PROJ-12): ledger'));
+  assert.ok(COMMIT_RE.test('docs(PROJ-12): discovery'));
   assert.ok(!COMMIT_RE.test('update stuff'));
   assert.equal(keyFromBranch('forge/PROJ-12-export-csv'), 'PROJ-12');
   assert.equal(keyFromBranch('forge/spec'), null);
