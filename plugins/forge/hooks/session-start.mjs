@@ -22,6 +22,7 @@ try {
       'Rules: no code before the human GO (they type "GO KEY"); tests first: write failing tests, run forge.mjs red KEY, commit them as test(KEY): red, then code; ' +
         'committed tests and test / lint / coverage config are protected; ./verify.sh must pass before the PR; stay inside .forge/allowed-paths; never push to main, merge or deploy to production; ' +
         'record every change in brainstorm/KEY.md and discovery.md. Use /forge to find the next step.',
+      'Scale rule (applies to every change and every decision): assume at least 100,000 (1 lakh) users will use this, many at once. Bound every list and query, index every filter / sort / join, avoid N+1, add rate limits, timeouts and idempotency, move slow work to background jobs, keep services stateless, make migrations safe online, and test hot paths under load. State the scale assumptions in spec.md or brainstorm/KEY.md.',
       'Output rule (applies to every tool, skill and plugin): reply with only the necessary text. No preamble, no recap, no filler, no restating the request, no explaining what you are about to do. Short results, exact paths, commands and numbers only. Elaborate only if asked.',
     ];
     process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: lines.join('\n') } }));

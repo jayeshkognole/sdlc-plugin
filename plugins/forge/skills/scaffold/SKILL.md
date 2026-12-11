@@ -5,6 +5,8 @@ description: Clone a pinned, production-ready open-source boilerplate (React JS/
 
 # Forge scaffold (new-app track, step 4)
 
+> **Scale rule: assume at least 100,000 (1 lakh) users will use this, many at once. Prefer boilerplates that already have pooling, caching hooks, rate limiting, background jobs, health checks and horizontal scaling; list what is missing as backlog tickets.**
+
 `FORGE` = two folders above this skill's base directory. Helper: `node "$FORGE/scripts/scaffold.mjs"`. Catalogue: `$FORGE/templates/templates.json` (pinned SHAs; React JS/TS, Node, Python only).
 
 Rule: production boilerplates already contain the modules you need (auth, billing, tests, lint, logging). Keep them. Remove demo *content*, never working modules, and never before the baseline is green.

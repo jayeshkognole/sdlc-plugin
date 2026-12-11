@@ -5,6 +5,8 @@ description: Security pass on a change or release - Cloudflare security-audit on
 
 # Forge secure
 
+> **Scale rule: assume at least 100,000 (1 lakh) users will use this, many at once. Review abuse at that scale too: rate limiting, brute force, enumeration, resource exhaustion and denial-of-wallet.**
+
 Scope defaults to the current branch diff against the base branch (`git diff <base>...HEAD`). For a release, scope is the release range.
 
 ## 1. Code audit (every PR)

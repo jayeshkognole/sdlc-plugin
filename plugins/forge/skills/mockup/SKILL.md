@@ -5,6 +5,8 @@ description: Build one self-contained mockups/ux.html that shows every screen of
 
 # Forge mockup (new-app track, step 2)
 
+> **Scale rule: assume at least 100,000 (1 lakh) users will use this, many at once. Design for big data: pagination or virtualised lists, search and filters, loading, empty and error states, and no screen that assumes a short list.**
+
 Prerequisite: `spec.md` exists (ideally `spec_status: approved`). If not, offer `/forge:spec`.
 
 ## Build

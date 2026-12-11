@@ -5,6 +5,8 @@ description: Build a ticket (local backlog, GitHub issue or Jira) after the huma
 
 # Forge go KEY
 
+> **Scale rule: assume at least 100,000 (1 lakh) users will use this, many at once. Plan and review against that load: no unbounded queries, no N+1, pagination and limits, timeouts, idempotent writes, safe migrations, and a load or performance test for hot paths. Name the scale risk in the PR.**
+
 `FORGE` = two folders above this skill's base directory. Follow the stages in order. If a stage fails, stop, report, and fix within the rules; never skip a stage.
 
 ## Stage 0 - Gate

@@ -5,6 +5,8 @@ description: Design the database from spec.md and the mockup - entities, relatio
 
 # Forge db (new-app track, step 3)
 
+> **Scale rule: assume at least 100,000 (1 lakh) users will use this, many at once. Design for that load: indexes for every filter, sort and join, bounded queries, partitioning and retention for growing tables, safe online migrations (no long locks), and connection pooling.**
+
 Sources: `spec.md` (sections 3, 5, 6, 8, 9) and `mockups/ux.html` (fields on screens).
 
 1. Derive entities, attributes, relationships and cardinalities. List assumptions and ask the human about anything ambiguous (one question at a time).

@@ -5,6 +5,8 @@ description: Create a ticket in the configured tracker (local backlog/ file, Git
 
 # Forge add-ticket
 
+> **Scale rule: assume at least 100,000 (1 lakh) users will use this, many at once. Note any scale impact (large lists, heavy queries, many concurrent users) in the ticket description and requirements.**
+
 Input: a description of a bug or a feature (free text, logs, screenshots). Output: one ticket in the tracker set by `tracker.type` in `.forge/config.json` (`local` default, `github`, `jira`). This skill does not brainstorm or write code.
 
 ## 1. Understand

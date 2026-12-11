@@ -5,6 +5,8 @@ description: New-application deep interview that produces a detailed spec.md wit
 
 # Forge spec (new-app track, step 1)
 
+> **Scale rule: assume at least 100,000 (1 lakh) users will use this, many at once. Write non-functional targets for that load (concurrent users, requests per second, p95 latency, data growth, availability) in section 8; ask the human to correct them, never leave them blank.**
+
 `FORGE` = two folders above this skill's base directory. Template: `$FORGE/templates/spec.md` (structure borrowed from GitHub Spec Kit).
 
 ## Rules

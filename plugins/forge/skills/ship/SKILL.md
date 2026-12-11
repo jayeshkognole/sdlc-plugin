@@ -5,6 +5,8 @@ description: Cloud-agnostic path to production - containerise each service, 12-f
 
 # Forge ship
 
+> **Scale rule: assume at least 100,000 (1 lakh) users will use this, many at once. Size for that load: horizontal scaling, autoscaling, connection limits, CDN and caching, zero-downtime deploys and migrations, a load test before launch.**
+
 `FORGE` = two folders above this skill's base directory. Plan: `deploy/plan.md` (copy from `$FORGE/templates/deploy/plan.md` if missing). Config: `.forge/config.json` -> `deploy.target` (`undecided` until the human chooses; human-owned file), `deploy.environments`.
 
 Work on branch `forge/ship-<name>`. Everything here is code and docs in the repo; nothing is deployed without the human.
