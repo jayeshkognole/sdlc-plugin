@@ -41,6 +41,15 @@ Rule: production boilerplates already contain the modules you need (auth, billin
 - If the layout is not auto-detected (e.g. `backend/` + `frontend/`), give the human the `verify.packages` / `verify.commands` lines for `.forge/config.json` (human-owned).
 - Apply the migration from `/forge:db`. Run `./verify.sh scaffold` and report the gates.
 
-## 6. Finish
+## 6. Place pre-scaffold files where the code lives
+`/forge:db` and `/forge:mockup` ran before any code existed, so their executable files sit at the repo root. Move them into the boilerplate's layout (`git mv`, one commit `chore(scaffold): place db and tests`), then rerun the baseline.
+- Find the server package: `backend/`, `server/`, `api/`, `apps/api`, `apps/server`, `packages/api` (a folder with its own `package.json` / `pyproject.toml`). Single full-stack app (e.g. Next.js with Drizzle or Prisma, Django): the app root is the server; there is nothing to move into a subfolder.
+- Move into the server package: the first migration (to where its ORM expects: `alembic/versions`, `prisma/migrations`, `drizzle/`, `supabase/migrations`, `src/migrations`), `db/seed.*`, and the schema tests (to the package's test folder, in its runner and naming convention, e.g. `backend/tests/db/`, `apps/api/src/db/*.test.ts`). Fix imports, paths and the seed/migration scripts in the package.
+- Stays at the root: `db/schema.md` (the human-approved record; `forge.mjs status` and the approval check read that path), `spec.md`, `mockups/`, `discovery.md`, `brainstorm/`, `backlog/`.
+- Playwright e2e tests (from the mockup `testid-map`) go in the web package (`frontend/`, `apps/web`) or at the root for a single app. Unit tests always live in the package that owns the code.
+- Update `verify.packages` / `verify.commands` suggestions for the human if the layout changed (`.forge/config.json` is human-owned), and tell them which `allowlistToAdd` paths are new.
+- Never move an approved file's content change: moves only, then run the schema tests and `./verify.sh scaffold` to prove nothing broke.
+
+## 7. Finish
 - `/forge:init` if `.forge/` is missing. Commit `chore(scaffold): wire gates`. PR only when the user agrees.
 - Missing product modules (what the template lacks vs the spec) become tickets: next step `/forge:backlog`.
