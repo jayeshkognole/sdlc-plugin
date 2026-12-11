@@ -17,4 +17,6 @@ Sources: `spec.md` (sections 3, 5, 6, 8, 9) and `mockups/ux.html` (fields on scr
 5. Write schema tests FIRST and run them red, then make them pass: NOT NULL, unique keys, FK cascades, check constraints, RLS (allowed and denied cases).
 6. Ask the human to review and type `APPROVE SCHEMA`. Commit on `forge/spec` as `docs(spec): schema` when agreed.
 
+Files are written at the repo root for now; `/forge:scaffold` moves the migration, seed and schema tests into the server package once the boilerplate exists (`db/schema.md` stays at the root).
+
 Next: `/forge:scaffold`.
