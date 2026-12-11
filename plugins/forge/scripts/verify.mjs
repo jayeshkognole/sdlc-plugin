@@ -483,7 +483,7 @@ async function main() {
   };
   const projectDir = path.resolve(opt('--project', process.env.CLAUDE_PROJECT_DIR || process.cwd()));
   const branch = git(projectDir, ['rev-parse', '--abbrev-ref', 'HEAD']).out;
-  const key = opt('--key') ?? args.find((a, i) => !a.startsWith('--') && !['--project', '--key', '--only'].includes(args[i - 1])) ?? branch.match(/^forge\/([A-Z][A-Z0-9_]+-\d+)/)?.[1] ?? 'change';
+  const key = opt('--key') ?? args.find((a, i) => !a.startsWith('--') && !['--project', '--key', '--only'].includes(args[i - 1])) ?? branch.match(/^(?:feature|bug|forge)\/([A-Z][A-Z0-9_]+-\d+)/)?.[1] ?? 'change';
   const only = opt('--only')?.split(',').map((s) => s.trim()) ?? null;
   const bad = (only ?? []).filter((s) => !ALL_STEPS.includes(s));
   if (bad.length) {

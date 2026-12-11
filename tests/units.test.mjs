@@ -61,7 +61,10 @@ test('commit format and branch keys', () => {
   assert.ok(COMMIT_RE.test('docs(PROJ-12): discovery'));
   assert.ok(!COMMIT_RE.test('update stuff'));
   assert.equal(keyFromBranch('forge/PROJ-12-export-csv'), 'PROJ-12');
+  assert.equal(keyFromBranch('feature/PROJ-12-export-csv'), 'PROJ-12');
+  assert.equal(keyFromBranch('bug/APP_1-9-fix-total'), 'APP_1-9');
   assert.equal(keyFromBranch('forge/spec'), null);
+  assert.equal(keyFromBranch('feature/export-csv'), null);
 });
 
 test('status guard: only humans confirm', () => {

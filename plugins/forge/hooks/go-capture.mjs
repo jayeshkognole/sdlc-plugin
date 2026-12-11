@@ -25,7 +25,7 @@ try {
       if (ok.length) {
         lines.push(
           `The human has said GO for ${ok.join(', ')} only. Run /forge:go for each, one at a time (${ok[0]} first if not already running); ` +
-            'commit brainstorm/KEY.md and .forge/go-log.jsonl on each forge/KEY branch.',
+            'commit brainstorm/KEY.md and .forge/go-log.jsonl on each feature/KEY-... (or bug/KEY-...) branch.',
         );
       }
       context(lines.join(' '));

@@ -26,8 +26,8 @@
     "committedAt": "2026-12-02T16:34:16+01:00",
     "license": "MIT",
     "detectedLicense": "MIT",
-    "files": 11,
-    "syncedAt": "2026-12-08T18:31:04.403Z"
+    "files": 12,
+    "syncedAt": "2026-12-11T03:15:55.725Z"
   },
   "gitguardian-agent-skills": {
     "repo": "GitGuardian/agent-skills",
@@ -38,6 +38,16 @@
     "detectedLicense": "MIT",
     "files": 31,
     "syncedAt": "2026-12-08T18:31:12.231Z"
+  },
+  "hallmark": {
+    "repo": "Nutlope/hallmark",
+    "ref": "main",
+    "commit": "04977e15f3dfd6ee4b74c887dac3eb52665d6c92",
+    "committedAt": "2026-11-11T11:56:04Z",
+    "license": "MIT",
+    "detectedLicense": "MIT",
+    "files": 164,
+    "syncedAt": "2026-12-11T02:51:44.837Z"
   },
   "hermes": {
     "repo": "divyekant/hermes",
