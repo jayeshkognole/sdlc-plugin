@@ -86,7 +86,7 @@ Commands are namespaced by the plugin: `/forge:<skill>`. Each entry says what th
 | Skill | Use it when | Expects | Gives you |
 |---|---|---|---|
 | `/forge:spec` | Starting a product from an idea | Your idea; you answer questions one at a time (full 12 themes, or express: 5 themes + defaults) | `spec.md` with numbered features `F-01..` and testable Given/When/Then criteria `AC-01.1..`, a screen list, tech stack, commercial readiness (billing, legal, email, support) and open questions. Ends by asking you to type `APPROVE SPEC` |
-| `/forge:mockup` | `spec.md` exists | The spec (ideally approved) | One self-contained `mockups/ux.html` showing every screen and the clickable path between them, with a stable `data-testid` on every interactive element and a testid map for Playwright. Styled with Impeccable, motion by Emil, audited by Unslop. Ends with `APPROVE MOCKUP` |
+| `/forge:mockup` | `spec.md` exists | The spec (ideally approved) | One self-contained `mockups/ux.html` showing every screen and the clickable path between them, with a stable `data-testid` on every interactive element and a testid map for Playwright. Direction from Hallmark, generated with Impeccable and Emil, audited by Unslop. Ends with `APPROVE MOCKUP` |
 | `/forge:db` | Mockup approved, or a ticket changes the data model | `spec.md` and `mockups/ux.html` | `db/schema.md` with a Mermaid ERD, the first migration, seed data, and schema tests run red then green. Ends with `APPROVE SCHEMA` |
 | `/forge:scaffold` | Spec, mockup and schema approved | The tech stack from the spec | A production boilerplate from the pinned catalogue `templates.json` (10 React / Node / Python starters such as ixartz SaaS-Boilerplate, BoxyHQ SaaS starter, Epic Stack, FastAPI full-stack, cookiecutter-django, NestJS), checked live for licence, activity and stars, cloned at an exact SHA without overwriting your files, `.env` or agent folders. Its own lint / types / build / tests must pass (baseline) before demo content is removed; then coverage, Playwright and mutation testing are wired. You choose from the top 2 or 3 |
 | `/forge:backlog` | Boilerplate in place, spec approved | `spec.md`, mockup, schema, the tracker | Ordered vertical-slice tickets (walking skeleton first), each with its spec ACs, in `backlog/` (or GitHub Issues / Jira) after you approve the list |
@@ -129,7 +129,8 @@ These are third-party plugins, copied into `vendor/` and pinned to exact commits
 | Plugin | What it gives you | Expects |
 |---|---|---|
 | `impeccable` | Frontend design fluency: one skill with about 24 commands (`/impeccable polish`, `audit`, `critique`, ...) and anti-pattern guidance | Frontend code or a mockup |
-| `emil` | Emil Kowalski's motion and polish skills: animation, easing, reduced motion. Motion only | UI with transitions |
+| `emil` | Emil Kowalski's motion and polish skills: design engineering, animation, easing, reduced motion. Generates alongside Impeccable | UI work |
+| `hallmark` | Varied layout shapes and preset themes; Forge uses it for direction only | A new mockup |
 | `unslop` | Turns vibecoded, AI-looking UI into a designed interface; used by Forge as an audit | A UI to review |
 
 ### data

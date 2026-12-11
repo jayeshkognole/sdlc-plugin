@@ -14,6 +14,7 @@ Each vendored folder keeps its upstream LICENSE. Licence notes:
 | trailofbits-skills | [trailofbits/skills](https://github.com/trailofbits/skills) | `149d7b21f406` | 2026-11-12 | CC-BY-SA-4.0 | mutation-testing (core), property-based-testing (core), static-analysis (security), variant-analysis (security), differential-review (security), insecure-defaults (security), sharp-edges (security), supply-chain-risk-auditor (security) |
 | impeccable | [pbakaus/impeccable](https://github.com/pbakaus/impeccable) | `4fcd5b77e447` | 2026-12-08 | Apache-2.0 | impeccable (design) |
 | emil-skills | [emilkowalski/skills](https://github.com/emilkowalski/skills) | `f2a50de0df80` | 2026-12-02 | MIT | emil (design) |
+| hallmark | [Nutlope/hallmark](https://github.com/Nutlope/hallmark) | `04977e15f3df` | 2026-11-11 | MIT | hallmark (design) |
 | unslop | [heydamir/unslop](https://github.com/heydamir/unslop) | `8091f22aaf30` | 2026-12-05 | CC-BY-4.0 | unslop (design) |
 | supabase-agent-skills | [supabase/agent-skills](https://github.com/supabase/agent-skills) | `c9be0e931b79` | 2026-10-02 | MIT | postgres-best-practices (data) |
 | wshobson-agents | [wshobson/agents](https://github.com/wshobson/agents) | `31c8c6b062bf` | 2026-12-08 | MIT | backend-development (data), api-scaffolding (data), database-design (data), c4-architecture (data) |

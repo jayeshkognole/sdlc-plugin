@@ -45,7 +45,7 @@ Plugins that are already installed from another marketplace (for example `superp
 | Profile | Plugins |
 |---|---|
 | core (always) | forge, superpowers, agent-browser, mutation-testing, property-based-testing |
-| design | impeccable, emil, unslop |
+| design | impeccable, emil, hallmark, unslop |
 | data | postgres-best-practices, backend-development, api-scaffolding, database-design, c4-architecture |
 | security | security-audit (Cloudflare), static-analysis, variant-analysis, differential-review, insecure-defaults, sharp-edges, supply-chain-risk-auditor (Trail of Bits), gitguardian |
 | gtm | marketing-skills, sales, customer-support, marketing, hermes |

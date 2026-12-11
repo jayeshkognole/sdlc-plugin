@@ -2,7 +2,7 @@
   "$comment": "Third-party skills vendored into this repo. sync-vendor.mjs copies `include` paths (minus `exclude`) from `repo` at `ref` (or the pinned commit in vendor.lock.json) into vendor/<name>/. Each `plugins` entry becomes a marketplace plugin; `profile` decides which install profile pulls it in. Review the diff of every SKILL.md before merging a bump: they are prompts that run on your machine.",
   "profiles": {
     "core": "Always: Forge, Superpowers process skills, agent-browser, mutation and property-based testing.",
-    "design": "UI work: Impeccable (generator), Emil Kowalski (motion), Unslop (audit).",
+    "design": "UI work: Impeccable and Emil Kowalski (generation), Hallmark (layout and theme variety), Unslop (audit).",
     "data": "Backend and database: Supabase Postgres rules, wshobson backend/API/database/architecture.",
     "security": "Before releases and on security tickets: Cloudflare audit, Trail of Bits, GitGuardian.",
     "gtm": "Launches: marketing skills, Anthropic sales / support / marketing, hermes docs.",
@@ -92,7 +92,25 @@
           "strict": false,
           "skills": ["./skills/emil-design-eng", "./skills/animate", "./skills/animation-performance", "./skills/improve-animations", "./skills/review-animations", "./skills/remove-animations"],
           "profile": "design",
-          "description": "Emil Kowalski's motion and polish skills (animation, easing, reduced motion). Motion only."
+          "description": "Emil Kowalski's motion and polish skills (design engineering, animation, easing, reduced motion)."
+        }
+      ]
+    },
+    {
+      "name": "hallmark",
+      "repo": "Nutlope/hallmark",
+      "ref": "main",
+      "license": "MIT",
+      "include": ["skills/hallmark", "LICENSE"],
+      "exclude": ["fixtures", "install.mjs", "install-hook.mjs", "capture.test.mjs", "sloplint-render.test.mjs", "theme.test.mjs", "reroll-exhaustion.test.mjs"],
+      "plugins": [
+        {
+          "name": "hallmark",
+          "source": ".",
+          "strict": false,
+          "skills": ["./skills/hallmark"],
+          "profile": "design",
+          "description": "Hallmark: varied layout shapes and preset themes. Forge uses it for direction only."
         }
       ]
     },

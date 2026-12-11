@@ -179,7 +179,7 @@
     {
       "name": "emil",
       "source": "./vendor/emil-skills",
-      "description": "Emil Kowalski's motion and polish skills (animation, easing, reduced motion). Motion only.",
+      "description": "Emil Kowalski's motion and polish skills (design engineering, animation, easing, reduced motion).",
       "category": "design",
       "keywords": [
         "profile:design",
@@ -196,6 +196,23 @@
         "./skills/improve-animations",
         "./skills/review-animations",
         "./skills/remove-animations"
+      ]
+    },
+    {
+      "name": "hallmark",
+      "source": "./vendor/hallmark",
+      "description": "Hallmark: varied layout shapes and preset themes. Forge uses it for direction only.",
+      "category": "design",
+      "keywords": [
+        "profile:design",
+        "vendored",
+        "Nutlope/hallmark"
+      ],
+      "homepage": "https://github.com/Nutlope/hallmark",
+      "license": "MIT",
+      "strict": false,
+      "skills": [
+        "./skills/hallmark"
       ]
     },
     {
