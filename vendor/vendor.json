@@ -79,6 +79,7 @@
       "include": [
         "LICENSE",
         "skills/emil-design-eng",
+        "skills/apple-design",
         "skills/animate",
         "skills/animation-performance",
         "skills/improve-animations",
@@ -90,7 +91,7 @@
           "name": "emil",
           "source": ".",
           "strict": false,
-          "skills": ["./skills/emil-design-eng", "./skills/animate", "./skills/animation-performance", "./skills/improve-animations", "./skills/review-animations", "./skills/remove-animations"],
+          "skills": ["./skills/emil-design-eng", "./skills/apple-design", "./skills/animate", "./skills/animation-performance", "./skills/improve-animations", "./skills/review-animations", "./skills/remove-animations"],
           "profile": "design",
           "description": "Emil Kowalski's motion and polish skills (design engineering, animation, easing, reduced motion)."
         }

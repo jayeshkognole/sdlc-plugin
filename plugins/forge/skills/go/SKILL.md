@@ -37,7 +37,7 @@ description: Build a ticket (local backlog, GitHub issue or Jira) after the huma
 
 ## Stage 6 - Gates
 - Security review first: `/forge:secure` on the diff. It writes `reports/security/<name>.findings.json`, which verify.sh reads (counts are never typed by hand).
-- Design (UI changes): `impeccable` audit and `unslop` on changed screens; fix serious issues.
+- Design (UI changes): `impeccable` audit and `unslop` on changed screens; fix serious issues. For iOS / iPadOS UI, also check `${CLAUDE_PLUGIN_ROOT}/skills/mockup/references/ios-hig.md`.
 - Run `./verify.sh KEY` (project root). Per package (React / Node / Python): format check, lint, type-check, build, unit tests with LCOV, mutation testing on changed files; then Playwright e2e + axe, dependency audit (npm / pnpm audit, pip-audit), dependency licences, secret scan (gitleaks), SAST (semgrep, new findings vs the base), optional NFR checks, and the gates: changed-line coverage (default 90%), mutation score (70%), no open high/critical, every required scanner ran, all licences allowed. Exit 0 = all pass. Logs: `.forge/reports/logs/KEY/`.
 - A failing gate: fix the code or add meaningful tests (kill surviving mutants) and rerun. Never lower thresholds, ignore findings or exclude files yourself: `.forge/config.json` (thresholds, `security.ignore`, `licences.exceptions`, `verify.commands`) and `verify.sh` are human-owned. If a finding is a false positive, explain it and let the human add an ignore with a reason and an expiry.
 - A step "not set up (required)": tell the human exactly what to add (script, tool config, scanner install from `/forge:doctor`).

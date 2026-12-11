@@ -16,8 +16,9 @@ Prerequisite: `spec.md` exists (ideally `spec_status: approved`). If not, offer 
    - Every screen from spec section 5 as a `<section data-screen="<id>">`; a small router (hash-based) shows one at a time; a screen index/menu for reviewers.
    - Real-looking sample data from the spec; include empty, loading and error states for each feature.
    - Stable `data-testid` on every interactive element and key text, named `<screen>-<element>` (e.g. `billing-export-button`). Add a `<script type="application/json" id="testid-map">` listing screen -> testids -> purpose. Playwright tests are generated from this map.
+   - For iOS / iPadOS products, also follow `references/ios-hig.md` with Impeccable's `ios.md`.
    - Impeccable leads layout, type, color and anti-patterns, applying the Hallmark direction.
-   - Emil leads component feel, interaction states, polish and motion (easing, `prefers-reduced-motion`), as the screens are built, not as a later pass.
+   - Emil leads component feel, interaction states, polish and motion (easing, `prefers-reduced-motion`), as the screens are built, not as a later pass. Add `emil:apple-design` when the product calls for fluid, gesture-driven, Apple-like interaction.
    - On conflict: spec and brand first, then accessibility, then Impeccable for visuals and Emil for interaction.
    - Accessible: semantic HTML, labels, focus order, visible focus, contrast AA.
 5. Audit with `unslop` (remove the generic "AI look") and fix what it flags. Hallmark only sets direction; Impeccable and Emil generate; Unslop only audits.
