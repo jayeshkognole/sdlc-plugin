@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Forge verify: every check a change must pass before its PR.
-# Usage: ./verify.sh [KEY] [--only lint,unit,...]   (KEY defaults to the ticket in the forge/KEY-* branch name)
+# Usage: ./verify.sh [KEY] [--only lint,unit,...]   (KEY defaults to the ticket in the feature/KEY-* or bug/KEY-* branch name)
 # Runs, per package (React / Node / Python): format check, lint, type-check, build, unit tests with
 # coverage, mutation testing on changed files; then e2e (Playwright + axe), dependency audit, licences,
 # secret scan (gitleaks), SAST (semgrep), optional NFR checks, and the quality gates.

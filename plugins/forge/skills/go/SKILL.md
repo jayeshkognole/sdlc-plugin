@@ -1,6 +1,6 @@
 ---
 name: go
-description: Build a ticket (local backlog, GitHub issue or Jira) after the human GO - gate check, forge/KEY branch, plan, red tests first (signed red run), minimum code to green, refactor, ./verify.sh (lint, types, build, coverage, mutation, e2e + axe, dependency audit, licences, secrets, SAST), PR with evidence, tracker update, discovery.md entry and spec.md sync. Use when the human types "GO KEY" or "/forge:go KEY", or a ticket's brainstorm is confirmed.
+description: Build a ticket (local backlog, GitHub issue or Jira) after the human GO - gate check, pull the base branch, feature/KEY or bug/KEY branch, plan, red tests first (signed red run), minimum code to green, refactor, ./verify.sh (lint, types, build, coverage, mutation, e2e + axe, dependency audit, licences, secrets, SAST), PR with evidence, tracker update, discovery.md entry and spec.md sync. Use when the human types "GO KEY" or "/forge:go KEY", or a ticket's brainstorm is confirmed.
 ---
 
 # Forge go KEY
@@ -14,7 +14,7 @@ description: Build a ticket (local backlog, GitHub issue or Jira) after the huma
 
 ## Stage 1 - Branch
 - Working tree must be clean (`git status --porcelain` empty) else STOP and ask.
-- Base branch: the one the user named (`/forge:go KEY --base <branch>` or in their message), else `baseBranch` in `.forge/config.json` (default `main`). Local tracker: `forge.mjs ticket set KEY in-progress`. `git fetch` then `git switch -c forge/KEY-<short-kebab-name> origin/<base>`. Commit `brainstorm/KEY.md` and `.forge/go-log.jsonl` as `docs(KEY): brainstorm confirmed`.
+- Base branch: the one the user named (`/forge:go KEY --base <branch>` or in their message), else `baseBranch` in `.forge/config.json` (default `main`). Local tracker: `forge.mjs ticket set KEY in-progress`. **Before any change, pull the latest base**: `git fetch origin`, then `git switch <base>` and `git pull --ff-only` (if it cannot fast-forward, STOP and ask). Then create the branch from it: `git switch -c <type>/KEY-<2-3-word-kebab-description>`, where `<type>` is `bug` for a bug ticket and `feature` for a feature or chore (take it from the ticket type, else ask). The KEY is the ticket id (Jira id, GitHub `GH-n` or local `APP-n`). Examples: `feature/PROJ-123-export-invoices-csv`, `bug/PROJ-456-fix-cart-total`. Commit `brainstorm/KEY.md` and `.forge/go-log.jsonl` as `docs(KEY): brainstorm confirmed`.
 
 ## Stage 2 - Plan
 - Use `superpowers:writing-plans` to write the plan into `## Plan` of brainstorm/KEY.md: AC -> tests -> files -> steps. Small steps, each testable.
@@ -46,10 +46,10 @@ description: Build a ticket (local backlog, GitHub issue or Jira) after the huma
 
 ## Stage 7 - PR and tracker
 - Update `## What changed` in brainstorm/KEY.md from the planned entry to what was actually built (files, migrations, flags, PR link). Set frontmatter `status: built` and `pr:`.
-- `git push -u origin forge/KEY-...`.
+- `git push -u origin <branch>` (the `feature/KEY-...` or `bug/KEY-...` branch from Stage 1).
 - PR body from `$FORGE/templates/pr-body.md` (ticket link, brainstorm link, GO by/at, AC -> tests table, red and green output, gates table, security summary, approved test/access changes). 
   - If `gh` is installed and authenticated: `gh pr create --base <base> --title "KEY: <summary>" --body-file <file>`.
-  - Otherwise (SSH/git only; SSH cannot create PRs, that is a GitHub API call): do not save the body to a file; take the "Create a pull request" link from the `git push` output (or build `https://github.com/<owner>/<repo>/compare/<base>...forge/KEY-...?expand=1` from `git remote get-url origin`), and tell the human: "Open this link and paste the description below." followed by the PR title and the full PR body printed in the chat. Set `pr:` once they give the PR number/URL.
+  - Otherwise (SSH/git only; SSH cannot create PRs, that is a GitHub API call): do not save the body to a file; take the "Create a pull request" link from the `git push` output (or build `https://github.com/<owner>/<repo>/compare/<base>...<branch>?expand=1` from `git remote get-url origin`), and tell the human: "Open this link and paste the description below." followed by the PR title and the full PR body printed in the chat. Set `pr:` once they give the PR number/URL.
 - Tracker (`tracker.type` in config), only this ticket:
   - local: `forge.mjs ticket set KEY review`; add the PR link under `## Notes` in `backlog/KEY.md`.
   - github: `gh issue comment <n> --body "PR: <url>"` (and put `Closes #<n>` in the PR body).

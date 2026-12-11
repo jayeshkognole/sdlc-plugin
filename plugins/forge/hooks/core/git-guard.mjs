@@ -5,9 +5,10 @@ const PROTECTED = /^(main|master|trunk|develop|release\/.*)$/;
 const TYPES = 'test|feat|fix|refactor|docs|chore|perf|build|ci|style|revert';
 export const COMMIT_RE = new RegExp(`^(${TYPES})\\(([A-Za-z0-9][A-Za-z0-9_-]*)\\)!?: .+`);
 
-// forge/PROJ-123-short-name -> PROJ-123
+// feature/PROJ-123-short-name or bug/PROJ-123-short-name -> PROJ-123 (forge/ is the legacy prefix)
+export const TICKET_BRANCH_RE = /^(?:feature|bug|forge)\/([A-Z][A-Z0-9_]+-\d+)/;
 export function keyFromBranch(branch) {
-  const m = String(branch).match(/^forge\/([A-Z][A-Z0-9_]+-\d+)/);
+  const m = String(branch).match(TICKET_BRANCH_RE);
   return m ? m[1] : null;
 }
 
@@ -56,11 +57,11 @@ export function checkGitGuard(toolName, input, ctx) {
     }
     if (sub === 'commit') {
       if (PROTECTED.test(branch)) {
-        results.push(deny(`committing directly on ${branch} is not allowed. Create forge/KEY-short-name first.`));
+        results.push(deny(`committing directly on ${branch} is not allowed. Pull the base branch, then create feature/KEY-short-name (or bug/KEY-short-name for a bug) first.`));
         continue;
       }
       if (args.includes('--no-verify') || args.includes('-n')) results.push(ask('--no-verify skips the project hooks. Human approval required.'));
-      if (branch.startsWith('forge/')) {
+      if (TICKET_BRANCH_RE.test(branch)) {
         const msg = extractCommitMessage(args);
         if (msg !== null && !COMMIT_RE.test(msg)) {
           results.push(deny(`commit message "${msg}" does not follow Forge format: type(KEY): summary, e.g. test(PROJ-1): red, feat(PROJ-1): green, docs(PROJ-1): discovery.`));

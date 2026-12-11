@@ -4,7 +4,7 @@ import { locate, currentBranch, allow, deny, toolFilePath, WRITE_TOOLS, NON_CODE
 import { keyFromBranch } from './git-guard.mjs';
 import { checkRedEvidence } from './red.mjs';
 
-// TDD: on a forge/KEY-* branch, production code cannot be written until a valid
+// TDD: on a feature/KEY-* or bug/KEY-* branch, production code cannot be written until a valid
 // `test(KEY): red` commit exists: tests only, seen failing by `forge.mjs red KEY` (red.mjs).
 
 function isProductionCode(ctx, p, cwd) {
