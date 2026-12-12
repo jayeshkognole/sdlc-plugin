@@ -5,6 +5,8 @@ description: Turn an approved spec.md into an ordered backlog of small, vertical
 
 # Forge backlog
 
+> **Scale rule: assume at least 100,000 (1 lakh) users will use this, many at once. Add tickets for load-critical gaps (pagination, indexes, caching, rate limits, background jobs, load tests) and put a scale acceptance criterion on every ticket that touches a list, query or API.**
+
 `FORGE` = two folders above this skill's base directory. Tracker: `.forge/config.json` -> `tracker.type` (`local` default | `github` | `jira`) and `tracker.prefix` (e.g. `APP`).
 
 ## 1. Read

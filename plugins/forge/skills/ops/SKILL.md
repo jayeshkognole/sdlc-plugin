@@ -5,6 +5,8 @@ description: Production operations, provider-neutral - structured logging, error
 
 # Forge ops
 
+> **Scale rule: assume at least 100,000 (1 lakh) users will use this, many at once. Monitor and alert for that load: saturation, latency percentiles, error budgets, queue depth, cost, and tested backups and restores at real data size.**
+
 `FORGE` = two folders above this skill's base directory. Templates: `$FORGE/templates/ops/readiness.md`, `$FORGE/templates/ops/runbook.md`. Work on branch `forge/ops-<name>`.
 
 ## 1. Readiness checklist

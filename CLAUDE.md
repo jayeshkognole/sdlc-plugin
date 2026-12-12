@@ -20,3 +20,6 @@ Do not edit `~/.claude/settings.json` by hand; the installer uses the `claude pl
 
 ## Output rule (all tools, skills and plugins)
 Reply with only the necessary text, to save tokens. No preamble, recap, filler or restating the request. Short results, exact paths, commands and numbers. Elaborate only if asked. Forge's SessionStart hook injects this same rule into every Forge project session, so it also covers the vendored plugins.
+
+## Scale rule (all work)
+For every change or decision, assume at least 100,000 (1 lakh) users will use it, many at once: bounded queries, indexes, no N+1, rate limits, timeouts, idempotency, background jobs for slow work, safe migrations, load tests on hot paths. Forge's SessionStart hook injects this same rule into every Forge project session.
