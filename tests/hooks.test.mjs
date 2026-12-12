@@ -163,6 +163,7 @@ test('session start hook reports state only in Forge projects', () => {
   write(dir, 'brainstorm/PROJ-3.md', brainstorm('PROJ-3'));
   const r = runHook('session-start.mjs', { cwd: dir, hook_event_name: 'SessionStart' });
   assert.match(r.json.hookSpecificOutput.additionalContext, /PROJ-3=draft/);
+  assert.match(r.json.hookSpecificOutput.additionalContext, /Edit rule.*only with the Edit \/ Write tools/);
   const plain = makeProject({ init: false });
   assert.equal(runHook('session-start.mjs', { cwd: plain }).json, null);
 });
