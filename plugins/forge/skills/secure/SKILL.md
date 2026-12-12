@@ -1,6 +1,6 @@
 ---
 name: secure
-description: Security pass on a change or release - Cloudflare security-audit on the diff, Trail of Bits static analysis (Semgrep/CodeQL), variant analysis and insecure-defaults, secret scanning, honeytoken planting via GitGuardian, and optional PentAGI pentest against owned staging. Use in /forge:go gates, before releases, on security tickets, or when the user asks for a security review or hacking simulation.
+description: Security pass on a change or release - Cloudflare security-audit on the diff, Trail of Bits static analysis (Semgrep/CodeQL), variant analysis and insecure-defaults, secret scanning, honeytoken planting via GitGuardian, and optional PentAGI pentest against owned staging. Human-triggered only (not part of /forge:go): use when the user asks for a security review or hacking simulation, before a release, or on a security ticket.
 ---
 
 # Forge secure
@@ -9,7 +9,7 @@ description: Security pass on a change or release - Cloudflare security-audit on
 
 Scope defaults to the current branch diff against the base branch (`git diff <base>...HEAD`). For a release, scope is the release range.
 
-## 1. Code audit (every PR)
+## 1. Code audit (on request)
 - Run the `security-audit` skill (Cloudflare) on the changed files and their call paths; produce its JSON report and validate it with the bundled validators.
 - Run `differential-review` (Trail of Bits) on the diff.
 - Report findings as: severity | file:line | issue | fix. Fix high/critical within the ticket only if inside its confirmed scope; otherwise add to brainstorm/KEY.md `## Follow-ups` and tell the human.

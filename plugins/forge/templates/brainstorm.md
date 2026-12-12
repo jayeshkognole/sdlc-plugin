@@ -48,10 +48,10 @@ Decisions, Acceptance criteria, Test plan. Changing them = status back to draft 
 <!-- which angles apply: unit, negative, property, integration, contract, regression, security, e2e, visual, a11y, perf, mutation -->
 
 ## Plan
-<!-- written by /forge:go from superpowers:writing-plans -->
+<!-- written by /forge:go: | step | AC | test (file :: name, angle) | production files |  (no code) -->
 
 ## Test evidence
-<!-- red run (failing output, reason), green run, coverage on changed lines, mutation score, e2e/axe, security summary -->
+<!-- red run (failing output, reason), green run, coverage on changed lines, mutation score, e2e/axe, security scanners -->
 
 ## What changed
 <!-- files, migrations, flags, PR link -->
