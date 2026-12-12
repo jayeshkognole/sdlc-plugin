@@ -5,14 +5,14 @@
   },
   "metadata": {
     "description": "Forge umbrella marketplace: the Forge SDLC + GTM workflow plugin plus pinned, vendored capability plugins grouped into install profiles.",
-    "version": "0.1.6"
+    "version": "0.1.7"
   },
   "plugins": [
     {
       "name": "forge",
       "source": "./plugins/forge",
       "description": "Umbrella spec-driven, test-driven SDLC + GTM workflow: Jira brainstorm, human GO gate, red-green TDD with protected tests, quality and security gates, PRs, an append-only discovery ledger, a Playwright watchdog and launch content. Guardrail hooks enforce a path allowlist and human-only approvals.",
-      "version": "0.1.6",
+      "version": "0.1.7",
       "category": "core",
       "keywords": [
         "profile:core",
