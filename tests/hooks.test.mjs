@@ -168,7 +168,7 @@ test('session start hook reports state only in Forge projects', () => {
   assert.equal(runHook('session-start.mjs', { cwd: plain }).json, null);
 });
 
-test('TDD: production code is blocked on forge/KEY branch until a valid test(KEY): red commit exists', () => {
+test('TDD: production code is blocked on forge/KEY branch until signed red evidence exists', () => {
   const dir = makeProject();
   sh(dir, 'git', ['switch', '-q', '-c', 'forge/PROJ-9-thing']);
   const code = { file_path: path.join(dir, 'src/feature.ts'), content: 'x' };
@@ -176,7 +176,7 @@ test('TDD: production code is blocked on forge/KEY branch until a valid test(KEY
   assert.equal(pre(dir, 'Bash', { command: 'echo x > src/feature.ts' }), 'deny');
   assert.equal(pre(dir, 'Write', { file_path: path.join(dir, 'tests/feature.test.ts'), content: 'x' }), 'allow');
   assert.equal(pre(dir, 'Write', { file_path: path.join(dir, 'brainstorm/PROJ-9.md'), content: 'x' }), 'allow');
-  // a red commit with tests but no signed red-run evidence is not enough
+  // a commit of tests without signed red-run evidence is not enough
   write(dir, 'tests/feature.test.ts', 'test("f", () => {});\n');
   sh(dir, 'git', ['add', '-A']);
   sh(dir, 'git', ['commit', '-q', '-m', 'test(PROJ-9): red']);

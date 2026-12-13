@@ -7,9 +7,9 @@ import { sign, verifySigned, sha256 } from './sign.mjs';
 
 // TDD evidence. `forge.mjs red KEY` runs the unit tests, requires them to FAIL (and to
 // fail on assertions, not on load errors), and writes a signed .forge/red/KEY.json with
-// the hash of every new / changed test file. The red-first guard then accepts a
-// `test(KEY): red` commit only if it adds tests, contains no production code, and its
-// test files are exactly the ones that were seen failing.
+// the hash of every new / changed test file. It refuses once production code has changed,
+// so the evidence proves the tests came first. The red-first guard then accepts that
+// evidence (no commit needed), and test protection locks the listed test files.
 
 export const redFile = (key) => `.forge/red/${key}.json`;
 
@@ -72,33 +72,28 @@ export function workingTestFiles(projectDir, cfg) {
 }
 
 export function writeRedEvidence(projectDir, key, { exit, output, testFiles }) {
-  const rec = sign({ type: 'red', key, at: new Date().toISOString(), exit, testFiles, outputTail: output.split('\n').slice(-40).join('\n') });
+  const head = git(projectDir, ['rev-parse', 'HEAD']);
+  const rec = sign({ type: 'red', key, at: new Date().toISOString(), head: head.ok ? head.out : null, exit, testFiles, outputTail: output.split('\n').slice(-40).join('\n') });
   const f = path.join(projectDir, redFile(key));
   fs.mkdirSync(path.dirname(f), { recursive: true });
   fs.writeFileSync(f, `${JSON.stringify(rec, null, 2)}\n`);
   return rec;
 }
 
-export function findRedCommit(projectDir, key) {
-  const log = git(projectDir, ['log', '-n', '300', '--format=%H %s', 'HEAD']);
-  if (!log.ok) return null;
-  const line = log.out.split('\n').find((l) => l.slice(41).startsWith(`test(${key}): red`));
-  return line ? line.slice(0, 40) : null;
+/** New or changed production files in the working tree (vs HEAD): not tests, not docs / config. */
+export function workingProductionFiles(projectDir, cfg) {
+  const changed = new Set();
+  const diff = git(projectDir, ['diff', '--name-only', '--diff-filter=AM', 'HEAD']);
+  if (diff.ok) diff.out.split('\n').filter(Boolean).forEach((f) => changed.add(f));
+  const untracked = git(projectDir, ['ls-files', '--others', '--exclude-standard']);
+  if (untracked.ok) untracked.out.split('\n').filter(Boolean).forEach((f) => changed.add(f));
+  return [...changed].filter((f) => !isTest(f, cfg) && !isNonCode(f)).sort();
 }
 
-/** { ok, reason } for the red-first rule. */
-export function checkRedEvidence(projectDir, key, cfg) {
-  const sha = findRedCommit(projectDir, key);
-  if (!sha) return { ok: false, reason: `no \`test(${key}): red\` commit on this branch yet` };
-  const files = git(projectDir, ['diff-tree', '--no-commit-id', '--name-only', '--diff-filter=AM', '-r', sha]);
-  const all = files.ok ? files.out.split('\n').filter(Boolean) : [];
-  const tests = all.filter((f) => isTest(f, cfg));
-  const prod = all.filter((f) => !isTest(f, cfg) && !isNonCode(f));
-  if (!tests.length) return { ok: false, reason: `the \`test(${key}): red\` commit ${sha.slice(0, 8)} adds no test files` };
-  if (prod.length) return { ok: false, reason: `the red commit ${sha.slice(0, 8)} contains production code (${prod.slice(0, 3).join(', ')}); red commits hold tests only` };
-  const raw = git(projectDir, ['show', `${sha}:${redFile(key)}`]);
-  const text = raw.ok ? raw.out : readText(path.join(projectDir, redFile(key)));
-  if (!text) return { ok: false, reason: `no red-run evidence: run \`node <forge>/scripts/forge.mjs red ${key}\` before committing the red tests, and commit ${redFile(key)} with them` };
+/** The signed red evidence for KEY in the working tree: { ok, ev } or { ok: false, reason }. */
+export function readRedEvidence(projectDir, key) {
+  const text = readText(path.join(projectDir, redFile(key)));
+  if (!text) return { ok: false, reason: `no red-run evidence: write the failing tests, then run \`node <forge>/scripts/forge.mjs red ${key}\`` };
   let ev;
   try {
     ev = JSON.parse(text);
@@ -108,12 +103,19 @@ export function checkRedEvidence(projectDir, key, cfg) {
   const s = verifySigned(ev);
   if (!s.ok) return { ok: false, reason: `${redFile(key)}: ${s.reason}` };
   if (ev.key !== key || !ev.exit) return { ok: false, reason: `${redFile(key)} does not record a failing run for ${key}` };
-  for (const t of tests) {
-    // raw blob (git() trims the trailing newline)
-    const blob = spawnSync('git', ['-C', projectDir, 'show', `${sha}:${t}`], { encoding: 'utf8' });
-    if (blob.status !== 0 || ev.testFiles?.[t] !== sha256(blob.stdout)) {
-      return { ok: false, reason: `${t} in the red commit is not the version seen failing by \`forge.mjs red ${key}\`; rerun it and recommit` };
-    }
+  if (!Object.keys(ev.testFiles ?? {}).length) return { ok: false, reason: `${redFile(key)} lists no test files` };
+  if (ev.head) {
+    const anc = spawnSync('git', ['-C', projectDir, 'merge-base', '--is-ancestor', ev.head, 'HEAD']);
+    if (anc.status !== 0) return { ok: false, reason: `${redFile(key)} was recorded on another history (${String(ev.head).slice(0, 8)}); rerun \`forge.mjs red ${key}\`` };
   }
-  return { ok: true, sha };
+  return { ok: true, ev };
+}
+
+/**
+ * { ok, reason } for the red-first rule. No commit is needed: `forge.mjs red KEY` signs the
+ * evidence only when no production code has changed yet, and the test files it lists stay
+ * locked (test-protection.mjs) from then on.
+ */
+export function checkRedEvidence(projectDir, key) {
+  return readRedEvidence(projectDir, key);
 }

@@ -7,7 +7,7 @@ description: Analyse a ticket (local backlog APP-12, GitHub issue GH-34 or Jira 
 
 > **Scale rule: assume at least 100,000 (1 lakh) users will use this, many at once. Check every option against that load (queries, locks, payload size, fan-out, rate limits) and record the scale assumptions and risks in the analysis.**
 
-`FORGE` = two folders above this skill's base directory. This skill only analyses and records. No production code, no tests, no branches.
+`FORGE` = two folders above this skill's base directory. This skill only analyses and records. No production code, no tests, no branches, no commits: never run `git add` / `git commit`. brainstorm/KEY.md stays uncommitted; /forge:go commits it with the code in one commit.
 
 Stance: never agree by default. Stress-test the ask, including the human's ideas and your own recommendation. Everything that matters must be written in brainstorm/KEY.md: /forge:go may run in a new session with only that file.
 

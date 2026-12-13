@@ -19,8 +19,9 @@ try {
     const lines = [
       `Forge is active in this project. Forge scripts: ${root}/scripts (run with node).`,
       `Branch: ${currentBranch(projectDir) || 'unknown'}. Brainstorms: ${tickets.length ? tickets.join(', ') : 'none'}.`,
-      'Rules: no code before the human GO (they type "GO KEY"); tests first: write failing tests, run forge.mjs red KEY, commit them as test(KEY): red, then code; ' +
-        'committed tests and test / lint / coverage config are protected; ./verify.sh must pass before the PR; stay inside .forge/allowed-paths; never push to main, merge or deploy to production; ' +
+      'Rules: no code before the human GO (they type "GO KEY"); tests first: write failing tests, run forge.mjs red KEY (no commit), then code; ' +
+        'brainstorm never commits; /forge:go makes ONE commit, only after the human OKs the changes and the full test suite passes, then ./verify.sh must pass before the push (no PR); ' +
+        'committed or red-signed tests and test / lint / coverage config are protected; stay inside .forge/allowed-paths; never push to main, merge or deploy to production; ' +
         'record every change in brainstorm/KEY.md and discovery.md. Use /forge to find the next step.',
       'Scale rule (applies to every change and every decision): assume at least 100,000 (1 lakh) users will use this, many at once. Bound every list and query, index every filter / sort / join, avoid N+1, add rate limits, timeouts and idempotency, move slow work to background jobs, keep services stateless, make migrations safe online, and test hot paths under load. State the scale assumptions in spec.md or brainstorm/KEY.md.',
       'Edit rule (applies to every tool, skill and plugin): change files only with the Edit / Write tools. Use Bash to run commands, never to modify files (no sed -i, heredocs, echo > or scripts that rewrite files).',

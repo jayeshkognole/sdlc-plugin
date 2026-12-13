@@ -14,7 +14,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { forgeEnabled, loadPolicy, loadConfig, readText, parseFrontmatter, currentBranch, git, HARD_DENY, WRITE_DENY } from '../hooks/core/common.mjs';
 import { verifyGo, verifyApproval, KEY_RE, readGoLog } from '../hooks/core/confirm.mjs';
-import { workingTestFiles, writeRedEvidence, loadErrorIn, redFile } from '../hooks/core/red.mjs';
+import { workingTestFiles, workingProductionFiles, writeRedEvidence, loadErrorIn, redFile } from '../hooks/core/red.mjs';
 import { setFrontmatterFields } from '../hooks/core/common.mjs';
 import { classifyPath } from '../hooks/core/path-allowlist.mjs';
 
@@ -184,6 +184,8 @@ async function red(key) {
   const cfg = loadConfig(projectDir);
   const testFiles = workingTestFiles(projectDir, cfg);
   if (!Object.keys(testFiles).length) return { ok: false, reason: 'no new or changed test files in the working tree: write the failing tests first' };
+  const prod = workingProductionFiles(projectDir, cfg);
+  if (prod.length) return { ok: false, reason: `production code already changed (${prod.slice(0, 3).join(', ')}): a red run must come before any code. Move those changes out of the working tree, then rerun.` };
   const { verify } = await import('./verify.mjs');
   const r = await verify({ projectDir, key, only: ['unit'], quiet: true, redRun: true });
   if (!r.ranUnit) return { ok: false, reason: 'no unit test runner found (see verify.sh / verify.commands)', detail: r.steps?.map((s) => `${s.gate}: ${s.result}`) };
@@ -191,7 +193,7 @@ async function red(key) {
   const loadErr = loadErrorIn(r.unitOutput, projectDir);
   if (loadErr) return { ok: false, reason: `the tests did not run (${loadErr}): fix syntax, install missing dependencies or fix the runner config so the tests fail on assertions or on the not-yet-written project module.`, outputTail: r.unitOutput.split('\n').slice(-20).join('\n') };
   writeRedEvidence(projectDir, key, { exit: r.unitExit, output: r.unitOutput, testFiles });
-  return { ok: true, evidence: redFile(key), testFiles: Object.keys(testFiles), next: `git add ${Object.keys(testFiles).join(' ')} ${redFile(key)} && git commit -m "test(${key}): red"`, outputTail: r.unitOutput.split('\n').slice(-15).join('\n') };
+  return { ok: true, evidence: redFile(key), testFiles: Object.keys(testFiles), next: 'write the production code (no commit yet; these tests are now locked)', outputTail: r.unitOutput.split('\n').slice(-15).join('\n') };
 }
 
 function readiness() {

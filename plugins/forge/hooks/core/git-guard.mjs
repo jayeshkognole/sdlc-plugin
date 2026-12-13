@@ -64,7 +64,7 @@ export function checkGitGuard(toolName, input, ctx) {
       if (TICKET_BRANCH_RE.test(branch)) {
         const msg = extractCommitMessage(args);
         if (msg !== null && !COMMIT_RE.test(msg)) {
-          results.push(deny(`commit message "${msg}" does not follow Forge format: type(KEY): summary, e.g. test(PROJ-1): red, feat(PROJ-1): green, docs(PROJ-1): discovery.`));
+          results.push(deny(`commit message "${msg}" does not follow Forge format: type(KEY): summary, e.g. feat(PROJ-1): export invoices as CSV, fix(PROJ-2): round tax per line.`));
         } else if (msg) {
           const key = keyFromBranch(branch);
           const scope = msg.match(COMMIT_RE)?.[2];

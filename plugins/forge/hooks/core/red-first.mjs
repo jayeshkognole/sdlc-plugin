@@ -4,8 +4,8 @@ import { locate, currentBranch, allow, deny, toolFilePath, WRITE_TOOLS, NON_CODE
 import { keyFromBranch } from './git-guard.mjs';
 import { checkRedEvidence } from './red.mjs';
 
-// TDD: on a feature/KEY-* or bug/KEY-* branch, production code cannot be written until a valid
-// `test(KEY): red` commit exists: tests only, seen failing by `forge.mjs red KEY` (red.mjs).
+// TDD: on a feature/KEY-* or bug/KEY-* branch, production code cannot be written until
+// `forge.mjs red KEY` has signed .forge/red/KEY.json: tests seen failing before any code (red.mjs).
 
 function isProductionCode(ctx, p, cwd) {
   const loc = locate(ctx.projectDir, p, cwd ?? ctx.cwd);
@@ -24,10 +24,10 @@ export function checkRedFirst(toolName, input, ctx) {
     target = bashPathRefs(input.command ?? '', ctx.cwd).find((r) => r.write && isProductionCode(ctx, r.path, r.cwd))?.path ?? null;
   }
   if (!target) return allow();
-  const red = checkRedEvidence(ctx.projectDir, key, ctx.config);
+  const red = checkRedEvidence(ctx.projectDir, key);
   if (red.ok) return allow();
   return deny(
     `TDD: ${red.reason}. Write failing tests, run \`forge.mjs red ${key}\` (it checks they fail for a real reason and signs the evidence), ` +
-      `commit the tests and .forge/red/${key}.json as test(${key}): red, then write code (${target}).`,
+      `then write code (${target}). No commit is needed.`,
   );
 }
