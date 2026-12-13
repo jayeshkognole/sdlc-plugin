@@ -109,7 +109,39 @@ test('GO: several tickets in one prompt (express mode)', () => {
   assert.match(ctx, /GO recorded for APP-1/);
   assert.match(ctx, /GO recorded for APP-2/);
   assert.match(ctx, /APP-3 was NOT recorded/);
+  assert.match(ctx, /\/forge:go APP-1 APP-2 \(one branch, one commit\)/);
   assert.equal(verifyGo(dir, 'APP-2').ok, true);
+  // gate checks every ticket
+  assert.equal(JSON.parse(forge(dir, 'gate', 'APP-1', 'APP-2', '--json').stdout).ok, true);
+  const g = JSON.parse(forge(dir, 'gate', 'APP-1', 'APP-3', '--json').stdout);
+  assert.equal(g.ok, false);
+  assert.match(g.reason, /^APP-3: /);
+});
+
+test('several tickets: one branch, a red run per ticket, one commit scoped to all', () => {
+  const dir = nodeProject();
+  sh(dir, 'git', ['switch', '-q', '-c', 'feature/APP-1-APP-2-cart']);
+  const code = { file_path: path.join(dir, 'src/cart.mjs'), content: 'export const x = 1;\n' };
+  write(dir, 'tests/a.test.mjs', "import test from 'node:test';\nimport assert from 'node:assert/strict';\ntest('a', () => assert.ok(false));\n");
+  assert.equal(JSON.parse(forge(dir, 'red', 'APP-1', '--json').stdout).ok, true);
+  // APP-1 alone does not unlock code: APP-2 needs its own red run
+  const res = runHook('guard.mjs', { cwd: dir, tool_name: 'Write', tool_input: code });
+  assert.equal(decisionOf(res), 'deny');
+  assert.match(res.json.hookSpecificOutput.permissionDecisionReason, /APP-2: no red-run evidence/);
+  // APP-1's signed test does not count for APP-2
+  assert.match(JSON.parse(forge(dir, 'red', 'APP-2', '--json').stdout).reason, /already signed for another ticket/);
+  write(dir, 'tests/b.test.mjs', "import test from 'node:test';\nimport assert from 'node:assert/strict';\ntest('b', () => assert.ok(false));\n");
+  const r2 = JSON.parse(forge(dir, 'red', 'APP-2', '--json').stdout);
+  assert.equal(r2.ok, true, JSON.stringify(r2));
+  assert.deepEqual(r2.testFiles, ['tests/b.test.mjs']);
+  assert.equal(pre(dir, 'Write', code), 'allow');
+  // both tickets' tests are locked
+  assert.equal(pre(dir, 'Edit', { file_path: path.join(dir, 'tests/a.test.mjs'), old_string: 'false', new_string: 'true' }), 'ask');
+  assert.equal(pre(dir, 'Edit', { file_path: path.join(dir, 'tests/b.test.mjs'), old_string: 'false', new_string: 'true' }), 'ask');
+  // the one commit names every ticket on the branch
+  assert.equal(pre(dir, 'Bash', { command: 'git commit -m "feat(APP-1,APP-2): cart"' }), 'allow');
+  assert.equal(pre(dir, 'Bash', { command: 'git commit -m "feat(APP-1): cart"' }), 'deny');
+  assert.equal(pre(dir, 'Bash', { command: 'git commit -m "feat(APP-1,APP-2,APP-3): cart"' }), 'deny');
 });
 
 test('approvals: a hand-edited spec approval shows as unverified', () => {

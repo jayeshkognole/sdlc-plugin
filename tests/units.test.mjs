@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { matchGlob, dirCovered, parseGlobList } from '../plugins/forge/hooks/core/glob.mjs';
 import { parseShell, commandName, extractCommitMessage } from '../plugins/forge/hooks/core/shell.mjs';
 import { checkBrainstormTransition, checkSpecTransition, checkAppendOnly } from '../plugins/forge/hooks/core/status-guard.mjs';
-import { COMMIT_RE, keyFromBranch } from '../plugins/forge/hooks/core/git-guard.mjs';
+import { COMMIT_RE, keyFromBranch, keysFromBranch } from '../plugins/forge/hooks/core/git-guard.mjs';
 import { parseHumanPrompt } from '../plugins/forge/hooks/core/confirm.mjs';
 import { simulateWrite, setFrontmatterFields, parseFrontmatter, combine } from '../plugins/forge/hooks/core/common.mjs';
 import { brainstorm } from './helpers.mjs';
@@ -65,6 +65,15 @@ test('commit format and branch keys', () => {
   assert.equal(keyFromBranch('bug/APP_1-9-fix-total'), 'APP_1-9');
   assert.equal(keyFromBranch('forge/spec'), null);
   assert.equal(keyFromBranch('feature/export-csv'), null);
+  // several tickets on one branch
+  assert.deepEqual(keysFromBranch('feature/APP-1-APP-2-cart-tax'), ['APP-1', 'APP-2']);
+  assert.deepEqual(keysFromBranch('bug/APP-10-WEB-3'), ['APP-10', 'WEB-3']);
+  assert.deepEqual(keysFromBranch('feature/APP-1-export-csv'), ['APP-1']);
+  assert.deepEqual(keysFromBranch('feature/APP-12x-thing'), []);
+  assert.deepEqual(keysFromBranch('main'), []);
+  assert.ok(COMMIT_RE.test('feat(APP-1,APP-2): cart tax'));
+  assert.ok(COMMIT_RE.test('feat(APP-1, APP-2): cart tax'));
+  assert.ok(!COMMIT_RE.test('feat(APP-1,): x'));
 });
 
 test('status guard: only humans confirm', () => {

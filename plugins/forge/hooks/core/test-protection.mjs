@@ -3,8 +3,8 @@ import { matchAny, matchGlob } from './glob.mjs';
 import { bashPathRefs } from './bash-paths.mjs';
 import { parseShell, commandName } from './shell.mjs';
 import { locate, isTrackedInHead, readText, simulateWrite, allow, ask, toolFilePath, WRITE_TOOLS, currentBranch } from './common.mjs';
-import { keyFromBranch } from './git-guard.mjs';
-import { readRedEvidence } from './red.mjs';
+import { keysFromBranch } from './git-guard.mjs';
+import { lockedByRed } from './red.mjs';
 
 // Existing tests are the contract. A test is "existing" once it is committed, or once
 // `forge.mjs red KEY` has signed it as seen failing. Other new tests stay editable.
@@ -105,12 +105,10 @@ export function pyprojectGateChange(oldText, newText) {
   return pySections(oldText) !== pySections(newText) ? '[tool.pytest / coverage / mutmut / ruff / mypy] settings' : null;
 }
 
-// Test files seen failing by `forge.mjs red KEY` on this ticket branch: locked before any commit.
+// Test files seen failing by `forge.mjs red KEY` for any ticket on this branch: locked before any commit.
 function redLockedTests(ctx) {
-  const key = keyFromBranch(ctx.branch ?? currentBranch(ctx.projectDir));
-  if (!key) return null;
-  const r = readRedEvidence(ctx.projectDir, key);
-  return r.ok ? new Set(Object.keys(r.ev.testFiles)) : null;
+  const keys = keysFromBranch(ctx.branch ?? currentBranch(ctx.projectDir));
+  return lockedByRed(ctx.projectDir, keys);
 }
 
 export function isProtectedTest(ctx, p, cwd) {

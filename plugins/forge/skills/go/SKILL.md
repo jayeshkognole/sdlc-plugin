@@ -1,15 +1,27 @@
 ---
 name: go
-description: Build a ticket (local backlog, GitHub issue or Jira) after the human GO - gate check, pull the base branch, feature/KEY or bug/KEY branch, plan, red tests first (signed red run), minimum code to green, refactor, human review until OK, discovery.md entry and spec.md sync, full test run, ONE commit, ./verify.sh (lint, types, build, coverage, mutation, e2e + axe, dependency audit, licences, secrets, SAST), push (no PR), tracker update. Use when the human types "GO KEY" or "/forge:go KEY", or a ticket's brainstorm is confirmed.
+description: Build one ticket, or several together on one branch with one commit (local backlog, GitHub issue or Jira), after the human GO - gate check, pull the base branch, feature/KEY or bug/KEY branch, plan, red tests first (signed red run), minimum code to green, refactor, human review until OK, discovery.md entry and spec.md sync, full test run, ONE commit, ./verify.sh (lint, types, build, coverage, mutation, e2e + axe, dependency audit, licences, secrets, SAST), push (no PR), tracker update. Use when the human types "GO KEY" / "GO KEY1 KEY2" or "/forge:go KEY [KEY...]", or a ticket's brainstorm is confirmed.
 ---
 
-# Forge go KEY
+# Forge go KEY [KEY...]
 
 > **Scale rule: assume at least 100,000 (1 lakh) users, many at once: no unbounded queries, no N+1, pagination and limits, timeouts, idempotent writes, safe migrations, a load or performance test for hot paths. Name the scale risk in the PR.**
 
 `FORGE` = two folders above this skill's base directory. Run the stages in order. A failed stage: stop, report, fix within the rules; never skip one.
 
 Commits: exactly ONE, in Stage 8, after the human approves the changes and the full test suite passes. No `git add` / `git commit` in any other stage.
+
+## Several tickets at once (`/forge:go APP-1 APP-2 ...`, or the human typed `GO APP-1 APP-2`)
+Build them together on one branch, with one review, one test run, one commit, one verify and one push. Every stage below runs for all of them; where it says KEY, do it for each KEY:
+- Stage 0: `forge.mjs gate APP-1 APP-2` (every ticket needs its own valid GO). Tickets that conflict (one's non-goal is another's goal, incompatible decisions): STOP and ask which to drop.
+- Stage 1: branch `<type>/APP-1-APP-2-<2-3-word-kebab>` (keys first, in order; `bug` only if all are bugs). Status may list each ticket's brainstorm files.
+- Stage 2: one `## Plan` per brainstorm/KEY.md, rows only for that ticket's ACs; note shared files once, in the first ticket's plan.
+- Stage 3: per ticket, in order: write ONLY that ticket's tests, then `forge.mjs red KEY` (tests already signed for another ticket on the branch are excluded). All red runs before any production code: a hook blocks code until every ticket on the branch has signed red evidence.
+- Stage 4-5: build the code for all tickets together; the whole suite stays green.
+- Stage 6: one review covering every ticket (AC -> test table grouped by ticket).
+- Stage 7: `## What changed` and a discovery entry per ticket; one spec sync for all.
+- Stage 8: one commit `feat(APP-1,APP-2): <summary>` (scope = every key on the branch; `fix(...)` only if all are bugs); `./verify.sh APP-1` once (the first key names the report); one push; tracker update per ticket.
+- Scope change in one ticket: drop it from this run only with the human's OK (they reconfirm the rest); otherwise reopen it as below.
 
 ## Stage 0 - Gate
 - `node "$FORGE/scripts/forge.mjs" gate KEY`. Exit 1 -> STOP and give the reason: nothing is built without a valid signed GO (the human types `GO KEY`). It also fails if GO'd sections of brainstorm/KEY.md changed after the GO.

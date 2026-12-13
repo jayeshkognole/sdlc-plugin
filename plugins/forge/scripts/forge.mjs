@@ -14,7 +14,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { forgeEnabled, loadPolicy, loadConfig, readText, parseFrontmatter, currentBranch, git, HARD_DENY, WRITE_DENY } from '../hooks/core/common.mjs';
 import { verifyGo, verifyApproval, KEY_RE, readGoLog } from '../hooks/core/confirm.mjs';
-import { workingTestFiles, workingProductionFiles, writeRedEvidence, loadErrorIn, redFile } from '../hooks/core/red.mjs';
+import { keysFromBranch } from '../hooks/core/git-guard.mjs';
+import { workingTestFiles, workingProductionFiles, lockedByRed, writeRedEvidence, loadErrorIn, redFile } from '../hooks/core/red.mjs';
 import { setFrontmatterFields } from '../hooks/core/common.mjs';
 import { classifyPath } from '../hooks/core/path-allowlist.mjs';
 
@@ -93,8 +94,16 @@ function suggest(s) {
   return 'Pick a ticket: /forge:brainstorm KEY (or /forge:add-ticket). After a merge: discovery update (/forge:go Stage 8) and /forge:launch; before going live: /forge:ship and /forge:ops.';
 }
 
-function gate(key) {
-  if (!KEY_RE.test(key ?? '')) return { ok: false, reason: 'usage: forge.mjs gate PROJ-123' };
+// gate APP-1 [APP-2 ...]: every ticket built together needs its own valid GO
+function gate(keys) {
+  if (!keys.length || !keys.every((k) => KEY_RE.test(k))) return { ok: false, reason: 'usage: forge.mjs gate PROJ-123 [PROJ-124 ...]' };
+  if (keys.length === 1) return gateOne(keys[0]);
+  const results = keys.map((k) => ({ key: k, ...gateOne(k) }));
+  const failed = results.filter((r) => !r.ok);
+  return failed.length ? { ok: false, reason: failed.map((r) => `${r.key}: ${r.reason}`).join(' | '), results } : { ok: true, results };
+}
+
+function gateOne(key) {
   if (!forgeEnabled(projectDir)) return { ok: false, reason: 'Forge is not initialised here (/forge:init).' };
   const v = verifyGo(projectDir, key);
   if (!v.ok) return { ...v, reason: `${v.reason}. Nothing may be implemented until the human types "GO ${key}".` };
@@ -182,8 +191,11 @@ function ticket(sub, restArgs) {
 async function red(key) {
   if (!KEY_RE.test(key ?? '')) throw new Error('usage: forge.mjs red PROJ-123');
   const cfg = loadConfig(projectDir);
-  const testFiles = workingTestFiles(projectDir, cfg);
-  if (!Object.keys(testFiles).length) return { ok: false, reason: 'no new or changed test files in the working tree: write the failing tests first' };
+  // combined branch (feature/APP-1-APP-2-...): tests already signed for another ticket belong to that ticket
+  const others = keysFromBranch(currentBranch(projectDir)).filter((k) => k !== key);
+  const taken = lockedByRed(projectDir, others);
+  const testFiles = Object.fromEntries(Object.entries(workingTestFiles(projectDir, cfg)).filter(([f]) => !taken.has(f)));
+  if (!Object.keys(testFiles).length) return { ok: false, reason: `no new or changed test files in the working tree${taken.size ? ' (other than those already signed for another ticket on this branch)' : ''}: write the failing tests for ${key} first` };
   const prod = workingProductionFiles(projectDir, cfg);
   if (prod.length) return { ok: false, reason: `production code already changed (${prod.slice(0, 3).join(', ')}): a red run must come before any code. Move those changes out of the working tree, then rerun.` };
   const { verify } = await import('./verify.mjs');
@@ -213,7 +225,7 @@ try {
       out = status();
       break;
     case 'gate':
-      out = gate(rest[0]);
+      out = gate(rest);
       code = out.ok ? 0 : 1;
       break;
     case 'access':
@@ -237,7 +249,7 @@ try {
       code = out.ok ? 0 : 1;
       break;
     default:
-      out = 'usage: forge.mjs status|gate KEY|access [check <path>...]|new-brainstorm KEY|discovery-entry KEY|red KEY|ticket new|list|set|readiness [--project dir] [--json]';
+      out = 'usage: forge.mjs status|gate KEY [KEY...]|access [check <path>...]|new-brainstorm KEY|discovery-entry KEY|red KEY|ticket new|list|set|readiness [--project dir] [--json]';
       code = 2;
   }
 } catch (e) {

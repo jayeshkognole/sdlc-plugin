@@ -20,7 +20,7 @@ try {
       `Forge is active in this project. Forge scripts: ${root}/scripts (run with node).`,
       `Branch: ${currentBranch(projectDir) || 'unknown'}. Brainstorms: ${tickets.length ? tickets.join(', ') : 'none'}.`,
       'Rules: no code before the human GO (they type "GO KEY"); tests first: write failing tests, run forge.mjs red KEY (no commit), then code; ' +
-        'brainstorm never commits; /forge:go makes ONE commit, only after the human OKs the changes and the full test suite passes, then ./verify.sh must pass before the push (no PR); ' +
+        'brainstorm never commits; /forge:go KEY [KEY...] (several tickets = one branch, one commit) makes ONE commit, only after the human OKs the changes and the full test suite passes, then ./verify.sh must pass before the push (no PR); ' +
         'committed or red-signed tests and test / lint / coverage config are protected; stay inside .forge/allowed-paths; never push to main, merge or deploy to production; ' +
         'record every change in brainstorm/KEY.md and discovery.md. Use /forge to find the next step.',
       'Scale rule (applies to every change and every decision): assume at least 100,000 (1 lakh) users will use this, many at once. Bound every list and query, index every filter / sort / join, avoid N+1, add rate limits, timeouts and idempotency, move slow work to background jobs, keep services stateless, make migrations safe online, and test hot paths under load. State the scale assumptions in spec.md or brainstorm/KEY.md.',

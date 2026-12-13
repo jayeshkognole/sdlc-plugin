@@ -111,6 +111,16 @@ export function readRedEvidence(projectDir, key) {
   return { ok: true, ev };
 }
 
+/** Test files signed by a valid red run of any of these keys. */
+export function lockedByRed(projectDir, keys) {
+  const out = new Set();
+  for (const k of keys) {
+    const r = readRedEvidence(projectDir, k);
+    if (r.ok) Object.keys(r.ev.testFiles).forEach((f) => out.add(f));
+  }
+  return out;
+}
+
 /**
  * { ok, reason } for the red-first rule. No commit is needed: `forge.mjs red KEY` signs the
  * evidence only when no production code has changed yet, and the test files it lists stay

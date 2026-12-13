@@ -3,13 +3,26 @@ import { currentBranch, allow, ask, deny } from './common.mjs';
 
 const PROTECTED = /^(main|master|trunk|develop|release\/.*)$/;
 const TYPES = 'test|feat|fix|refactor|docs|chore|perf|build|ci|style|revert';
-export const COMMIT_RE = new RegExp(`^(${TYPES})\\(([A-Za-z0-9][A-Za-z0-9_-]*)\\)!?: .+`);
+// scope: one key, or several comma-separated for a combined branch: feat(APP-1,APP-2): ...
+export const COMMIT_RE = new RegExp(`^(${TYPES})\\(([A-Za-z0-9][A-Za-z0-9_-]*(?:,\\s*[A-Za-z0-9][A-Za-z0-9_-]*)*)\\)!?: .+`);
 
-// feature/PROJ-123-short-name or bug/PROJ-123-short-name -> PROJ-123 (forge/ is the legacy prefix)
+// feature/PROJ-123-short-name or bug/PROJ-123-short-name -> PROJ-123 (forge/ is the legacy prefix).
+// Several tickets built together: feature/APP-1-APP-2-short-name -> APP-1, APP-2.
 export const TICKET_BRANCH_RE = /^(?:feature|bug|forge)\/([A-Z][A-Z0-9_]+-\d+)/;
+const BRANCH_KEY_RE = /^([A-Z][A-Z0-9_]+-\d+)(?=-|$)-?/;
+export function keysFromBranch(branch) {
+  const m = String(branch).match(/^(?:feature|bug|forge)\/(.*)$/);
+  if (!m) return [];
+  const keys = [];
+  let rest = m[1];
+  for (let k = rest.match(BRANCH_KEY_RE); k; k = rest.match(BRANCH_KEY_RE)) {
+    keys.push(k[1]);
+    rest = rest.slice(k[0].length);
+  }
+  return keys;
+}
 export function keyFromBranch(branch) {
-  const m = String(branch).match(TICKET_BRANCH_RE);
-  return m ? m[1] : null;
+  return keysFromBranch(branch)[0] ?? null;
 }
 
 function pushTargets(args) {
@@ -66,9 +79,11 @@ export function checkGitGuard(toolName, input, ctx) {
         if (msg !== null && !COMMIT_RE.test(msg)) {
           results.push(deny(`commit message "${msg}" does not follow Forge format: type(KEY): summary, e.g. feat(PROJ-1): export invoices as CSV, fix(PROJ-2): round tax per line.`));
         } else if (msg) {
-          const key = keyFromBranch(branch);
-          const scope = msg.match(COMMIT_RE)?.[2];
-          if (key && scope !== key) results.push(deny(`commit scope (${scope}) must be the ticket of this branch (${key}).`));
+          const keys = keysFromBranch(branch);
+          const scope = msg.match(COMMIT_RE)?.[2] ?? '';
+          const scoped = scope.split(',').map((s) => s.trim());
+          const same = scoped.length === keys.length && keys.every((k) => scoped.includes(k));
+          if (keys.length && !same) results.push(deny(`commit scope (${scope}) must be the ticket(s) of this branch (${keys.join(',')}).`));
         }
       }
       continue;
