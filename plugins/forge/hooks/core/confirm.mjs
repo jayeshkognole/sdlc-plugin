@@ -116,24 +116,40 @@ export function verifyGo(projectDir, key) {
 }
 
 // Prompts the human may type.
-//   GO PROJ-1                one ticket
-//   GO APP-1 APP-2, APP-3    several tickets at once (express mode for a reviewed backlog)
-//   /forge:go PROJ-1 [...]   one ticket, then the skill runs
-const KEY_SRC = '[A-Za-z][A-Za-z0-9_]+-\\d+';
-const GO_PROMPT = new RegExp(`^\\s*(?:\\/forge:go|go)\\s+((?:${KEY_SRC}[\\s,]*)+?)\\s*[.!]?\\s*$`, 'i');
-const SLASH_GO = new RegExp(`^\\s*\\/forge:go\\s+(${KEY_SRC})\\b`, 'i');
+//   GO PROJ-1                          one ticket
+//   GO APP-1 APP-2, APP-3              several tickets at once (also "APP-1 and APP-2", "&", "+")
+//   GO APP-1 APP-2 all at once         trailing words are fine...
+//   GO APP-1 not yet / but wait ...    ...unless they hold the GO back: then nothing is recorded
+//   /forge:go PROJ-1 [...]             the same, then the skill runs
+const GO_LEAD = /^\s*(?:\/forge:go|go)\s+/i;
+const GO_KEY = /^([A-Za-z][A-Za-z0-9_]+-\d+)(?![A-Za-z0-9_-])/;
+const GO_SEP = /^(?:\s*(?:,|&|\+|\band\b)\s*|\s+)/i;
+const GO_HOLD = /\b(?:not|no|don'?t|do not|wait|later|hold|stop|unless|except|but|after|until|cancel|instead)\b|\?/i;
 const APPROVE_PROMPT = /^\s*approve\s+(spec|mockup|schema)\s*[.!]?\s*$/i;
+
+function parseGo(p) {
+  const lead = p.match(GO_LEAD);
+  if (!lead) return null;
+  let rest = p.slice(lead[0].length);
+  const keys = [];
+  for (let k = rest.match(GO_KEY); k; k = rest.match(GO_KEY)) {
+    keys.push(k[1].toUpperCase());
+    rest = rest.slice(k[0].length);
+    const sep = rest.match(GO_SEP);
+    if (!sep) break;
+    rest = rest.slice(sep[0].length);
+  }
+  if (!keys.length) return null;
+  if (GO_HOLD.test(rest)) return null; // "GO APP-1 but not yet": no GO
+  const uniq = [...new Set(keys)];
+  return uniq.length === 1 ? { kind: 'go', key: uniq[0] } : { kind: 'go', key: uniq[0], keys: uniq };
+}
 
 export function parseHumanPrompt(prompt) {
   const p = String(prompt ?? '');
-  let m = p.match(GO_PROMPT);
-  if (m) {
-    const keys = [...new Set(m[1].split(/[\s,]+/).filter(Boolean).map((k) => k.toUpperCase()))];
-    return keys.length === 1 ? { kind: 'go', key: keys[0] } : { kind: 'go', key: keys[0], keys };
-  }
-  m = p.match(SLASH_GO);
-  if (m) return { kind: 'go', key: m[1].toUpperCase() };
-  m = p.match(APPROVE_PROMPT);
+  const go = parseGo(p);
+  if (go) return go;
+  const m = p.match(APPROVE_PROMPT);
   if (m) return { kind: 'approve', gate: m[1].toLowerCase() };
   return null;
 }

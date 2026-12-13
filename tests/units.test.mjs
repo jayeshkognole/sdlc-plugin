@@ -105,6 +105,20 @@ test('human prompt parsing', () => {
   assert.deepEqual(parseHumanPrompt('go proj-9!'), { kind: 'go', key: 'PROJ-9' });
   assert.deepEqual(parseHumanPrompt('/forge:go ABC-1 please'), { kind: 'go', key: 'ABC-1' });
   assert.equal(parseHumanPrompt('lets go PROJ-1 later maybe'), null);
+  // several keys with words between and after them (seen in real use)
+  const two = { kind: 'go', key: 'TRAV-25', keys: ['TRAV-25', 'TRAV-23'] };
+  assert.deepEqual(parseHumanPrompt('GO TRAV-25 and TRAV-23'), two);
+  assert.deepEqual(parseHumanPrompt('GO TRAV-25 & TRAV-23.'), two);
+  assert.deepEqual(parseHumanPrompt('GO TRAV-25, TRAV-23, TRAV-25'), two);
+  assert.deepEqual(parseHumanPrompt('GO TRAV-24 TRAV-25 TRAV-23 all at once in single run'), { kind: 'go', key: 'TRAV-24', keys: ['TRAV-24', 'TRAV-25', 'TRAV-23'] });
+  assert.deepEqual(parseHumanPrompt('/forge:go APP-1 APP-2 together'), { kind: 'go', key: 'APP-1', keys: ['APP-1', 'APP-2'] });
+  // words that hold the GO back: nothing is recorded
+  assert.equal(parseHumanPrompt('GO TRAV-25 but not TRAV-23'), null);
+  assert.equal(parseHumanPrompt('GO TRAV-25 later'), null);
+  assert.equal(parseHumanPrompt("go TRAV-25 don't start yet"), null);
+  assert.equal(parseHumanPrompt('GO TRAV-25?'), null);
+  assert.equal(parseHumanPrompt('go ahead with TRAV-25'), null);
+  assert.equal(parseHumanPrompt('GO TRAV-25x'), null);
   assert.deepEqual(parseHumanPrompt('APPROVE mockup'), { kind: 'approve', gate: 'mockup' });
 });
 
