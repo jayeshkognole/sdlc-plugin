@@ -109,7 +109,39 @@ test('GO: several tickets in one prompt (express mode)', () => {
   assert.match(ctx, /GO recorded for APP-1/);
   assert.match(ctx, /GO recorded for APP-2/);
   assert.match(ctx, /APP-3 was NOT recorded/);
+  assert.match(ctx, /\/forge:go APP-1 APP-2 \(one branch, one commit\)/);
   assert.equal(verifyGo(dir, 'APP-2').ok, true);
+  // gate checks every ticket
+  assert.equal(JSON.parse(forge(dir, 'gate', 'APP-1', 'APP-2', '--json').stdout).ok, true);
+  const g = JSON.parse(forge(dir, 'gate', 'APP-1', 'APP-3', '--json').stdout);
+  assert.equal(g.ok, false);
+  assert.match(g.reason, /^APP-3: /);
+});
+
+test('several tickets: one branch, a red run per ticket, one commit scoped to all', () => {
+  const dir = nodeProject();
+  sh(dir, 'git', ['switch', '-q', '-c', 'feature/APP-1-APP-2-cart']);
+  const code = { file_path: path.join(dir, 'src/cart.mjs'), content: 'export const x = 1;\n' };
+  write(dir, 'tests/a.test.mjs', "import test from 'node:test';\nimport assert from 'node:assert/strict';\ntest('a', () => assert.ok(false));\n");
+  assert.equal(JSON.parse(forge(dir, 'red', 'APP-1', '--json').stdout).ok, true);
+  // APP-1 alone does not unlock code: APP-2 needs its own red run
+  const res = runHook('guard.mjs', { cwd: dir, tool_name: 'Write', tool_input: code });
+  assert.equal(decisionOf(res), 'deny');
+  assert.match(res.json.hookSpecificOutput.permissionDecisionReason, /APP-2: no red-run evidence/);
+  // APP-1's signed test does not count for APP-2
+  assert.match(JSON.parse(forge(dir, 'red', 'APP-2', '--json').stdout).reason, /already signed for another ticket/);
+  write(dir, 'tests/b.test.mjs', "import test from 'node:test';\nimport assert from 'node:assert/strict';\ntest('b', () => assert.ok(false));\n");
+  const r2 = JSON.parse(forge(dir, 'red', 'APP-2', '--json').stdout);
+  assert.equal(r2.ok, true, JSON.stringify(r2));
+  assert.deepEqual(r2.testFiles, ['tests/b.test.mjs']);
+  assert.equal(pre(dir, 'Write', code), 'allow');
+  // both tickets' tests are locked
+  assert.equal(pre(dir, 'Edit', { file_path: path.join(dir, 'tests/a.test.mjs'), old_string: 'false', new_string: 'true' }), 'ask');
+  assert.equal(pre(dir, 'Edit', { file_path: path.join(dir, 'tests/b.test.mjs'), old_string: 'false', new_string: 'true' }), 'ask');
+  // the one commit names every ticket on the branch
+  assert.equal(pre(dir, 'Bash', { command: 'git commit -m "feat(APP-1,APP-2): cart"' }), 'allow');
+  assert.equal(pre(dir, 'Bash', { command: 'git commit -m "feat(APP-1): cart"' }), 'deny');
+  assert.equal(pre(dir, 'Bash', { command: 'git commit -m "feat(APP-1,APP-2,APP-3): cart"' }), 'deny');
 });
 
 test('approvals: a hand-edited spec approval shows as unverified', () => {
@@ -149,34 +181,26 @@ test('red: forge.mjs red requires failing tests that load, then unlocks producti
   assert.deepEqual(r.testFiles, ['tests/sum.test.mjs']);
   assert.equal(pre(dir, 'Write', { file_path: path.join(dir, '.forge/red/PROJ-9.json'), content: '{}' }), 'deny', 'evidence is not writable by Claude');
 
-  // tests changed after the red run: the commit does not match the evidence
-  write(dir, 'tests/sum.test.mjs', "import test from 'node:test';\ntest('sum', () => {});\n");
-  sh(dir, 'git', ['add', '-A']);
-  sh(dir, 'git', ['commit', '-q', '-m', 'test(PROJ-9): red']);
+  // no commit needed: the signed evidence unlocks production code
   const code = { file_path: path.join(dir, 'src/sum.mjs'), content: 'export const sum = (a, b) => a + b;\n' };
-  const res = runHook('guard.mjs', { cwd: dir, tool_name: 'Write', tool_input: code });
-  assert.equal(decisionOf(res), 'deny');
-  assert.match(res.json.hookSpecificOutput.permissionDecisionReason, /not the version seen failing/);
-
-  // redo properly
-  sh(dir, 'git', ['reset', '-q', '--hard', 'HEAD~1']);
-  write(dir, 'tests/sum.test.mjs', "import test from 'node:test';\nimport assert from 'node:assert/strict';\ntest('sum', () => assert.equal(1 + 1, 3));\n");
-  assert.equal(JSON.parse(forge(dir, 'red', 'PROJ-9', '--json').stdout).ok, true);
-  sh(dir, 'git', ['add', '-A']);
-  sh(dir, 'git', ['commit', '-q', '-m', 'test(PROJ-9): red']);
   assert.equal(pre(dir, 'Write', code), 'allow');
+  // and the red-signed test is locked before it is ever committed
+  assert.equal(pre(dir, 'Edit', { file_path: path.join(dir, 'tests/sum.test.mjs'), old_string: '1 + 1, 3', new_string: '1 + 1, 2' }), 'ask');
+  assert.equal(pre(dir, 'Bash', { command: 'rm tests/sum.test.mjs' }), 'ask');
+  // a new, unsigned test stays editable
+  assert.equal(pre(dir, 'Write', { file_path: path.join(dir, 'tests/extra.test.mjs'), content: 'x' }), 'allow');
 });
 
-test('red: a red commit that also holds production code does not count', () => {
+test('red: refused once production code has changed (tests must come first)', () => {
   const dir = nodeProject();
   sh(dir, 'git', ['switch', '-q', '-c', 'forge/PROJ-8-x']);
-  write(dir, 'tests/x.test.mjs', "import test from 'node:test';\nimport assert from 'node:assert/strict';\ntest('x', () => assert.ok(false));\n");
-  assert.equal(JSON.parse(forge(dir, 'red', 'PROJ-8', '--json').stdout).ok, true);
   write(dir, 'src/x.mjs', 'export const x = 1;\n');
-  sh(dir, 'git', ['add', '-A']);
-  sh(dir, 'git', ['commit', '-q', '-m', 'test(PROJ-8): red']);
+  write(dir, 'tests/x.test.mjs', "import test from 'node:test';\nimport assert from 'node:assert/strict';\ntest('x', () => assert.ok(false));\n");
+  const r = JSON.parse(forge(dir, 'red', 'PROJ-8', '--json').stdout);
+  assert.equal(r.ok, false);
+  assert.match(r.reason, /production code already changed \(src\/x\.mjs\)/);
   const res = runHook('guard.mjs', { cwd: dir, tool_name: 'Write', tool_input: { file_path: path.join(dir, 'src/y.mjs'), content: 'x' } });
-  assert.match(res.json.hookSpecificOutput.permissionDecisionReason, /contains production code/);
+  assert.equal(decisionOf(res), 'deny');
 });
 
 // ---- gate config and weakening markers ----------------------------------------------------

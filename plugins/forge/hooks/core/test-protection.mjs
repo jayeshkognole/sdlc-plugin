@@ -2,10 +2,12 @@ import path from 'node:path';
 import { matchAny, matchGlob } from './glob.mjs';
 import { bashPathRefs } from './bash-paths.mjs';
 import { parseShell, commandName } from './shell.mjs';
-import { locate, isTrackedInHead, readText, simulateWrite, allow, ask, toolFilePath, WRITE_TOOLS } from './common.mjs';
+import { locate, isTrackedInHead, readText, simulateWrite, allow, ask, toolFilePath, WRITE_TOOLS, currentBranch } from './common.mjs';
+import { keysFromBranch } from './git-guard.mjs';
+import { lockedByRed } from './red.mjs';
 
-// Existing tests are the contract. A test is "existing" once it is committed
-// (for example in the `test(KEY): red` commit). New, uncommitted tests stay editable.
+// Existing tests are the contract. A test is "existing" once it is committed, or once
+// `forge.mjs red KEY` has signed it as seen failing. Other new tests stay editable.
 // The same goes for the config that decides what the gates measure: test runners,
 // coverage, mutation, lint, type-check and scanner config, and the npm / pyproject
 // sections that hold them. Weakening markers (skip, only, coverage / type / lint ignores)
@@ -103,12 +105,18 @@ export function pyprojectGateChange(oldText, newText) {
   return pySections(oldText) !== pySections(newText) ? '[tool.pytest / coverage / mutmut / ruff / mypy] settings' : null;
 }
 
+// Test files seen failing by `forge.mjs red KEY` for any ticket on this branch: locked before any commit.
+function redLockedTests(ctx) {
+  const keys = keysFromBranch(ctx.branch ?? currentBranch(ctx.projectDir));
+  return lockedByRed(ctx.projectDir, keys);
+}
+
 export function isProtectedTest(ctx, p, cwd) {
   const loc = locate(ctx.projectDir, p, cwd ?? ctx.cwd);
   if (!loc.inside) return null;
   if (!matchAny(loc.rel, ctx.config.testPatterns)) return null;
-  if (!isTrackedInHead(ctx.projectDir, loc.rel)) return null;
-  return loc.rel;
+  if (isTrackedInHead(ctx.projectDir, loc.rel) || redLockedTests(ctx)?.has(loc.rel)) return loc.rel;
+  return null;
 }
 
 function protectedConfig(ctx, p, cwd) {
@@ -120,7 +128,7 @@ function protectedConfig(ctx, p, cwd) {
 }
 
 const REASON = (rel) =>
-  `${rel} is an existing (committed) test or snapshot. Tests must not be weakened to make code pass. ` +
+  `${rel} is an existing (committed or red-signed) test or snapshot. Tests must not be weakened to make code pass. ` +
   `Approve only if the test itself is wrong, and record the reason in brainstorm/KEY.md.`;
 const CONFIG_REASON = (rel, what) =>
   `${rel}: this changes ${what}, which decides what the tests and gates measure. Approve only if it does not weaken them; record the reason in brainstorm/KEY.md.`;

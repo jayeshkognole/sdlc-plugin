@@ -34,7 +34,7 @@ Brainstorm: `brainstorm/{{KEY}}.md` (GO by {{CONFIRMED_BY}} at {{CONFIRMED_AT}})
 | Playwright e2e + axe | no failures | |
 | Security scanners (semgrep, gitleaks, audit, /forge:secure if run) | no open high/critical; all ran | |
 | Dependency licences | all allowed | |
-| Red run | signed `.forge/red/{{KEY}}.json` matches the red commit | |
+| Red run | signed `.forge/red/{{KEY}}.json` (tests seen failing before any code) | |
 
 ### Security summary
 ...

@@ -24,8 +24,9 @@ try {
       const lines = results.map((x) => (x.r.ok ? x.r.message : `GO for ${x.k} was NOT recorded: ${x.r.message}`));
       if (ok.length) {
         lines.push(
-          `The human has said GO for ${ok.join(', ')} only. Run /forge:go for each, one at a time (${ok[0]} first if not already running); ` +
-            'commit brainstorm/KEY.md and .forge/go-log.jsonl on each feature/KEY-... (or bug/KEY-...) branch.',
+          ok.length > 1
+            ? `The human has said GO for ${ok.join(', ')} only. Build them together: /forge:go ${ok.join(' ')} (one branch, one commit), unless the human asked for them one at a time. Do not commit yet.`
+            : `The human has said GO for ${ok[0]} only. Run /forge:go ${ok[0]}. Do not commit yet.`,
         );
       }
       context(lines.join(' '));

@@ -1,13 +1,23 @@
 ---
 name: brainstorm
-description: Analyse a ticket (local backlog APP-12, GitHub issue GH-34 or Jira PROJ-123), read the relevant code and history, and ask questions until everything is resolved, recording analysis, Q&A, decisions and Given/When/Then acceptance criteria in brainstorm/KEY.md. Use when the user mentions a ticket, bug or feature to work on. Never writes production code.
+description: Analyse one ticket or several together (local backlog APP-12, GitHub issue GH-34 or Jira PROJ-123; e.g. /forge:brainstorm APP-1 APP-2), read the relevant code and history, and ask questions until everything is resolved, recording analysis, Q&A, decisions and Given/When/Then acceptance criteria in brainstorm/KEY.md. Use when the user mentions a ticket, bug or feature to work on. Never writes production code.
 ---
 
-# Forge brainstorm KEY
+# Forge brainstorm KEY [KEY...]
 
 > **Scale rule: assume at least 100,000 (1 lakh) users will use this, many at once. Check every option against that load (queries, locks, payload size, fan-out, rate limits) and record the scale assumptions and risks in the analysis.**
 
-`FORGE` = two folders above this skill's base directory. This skill only analyses and records. No production code, no tests, no branches.
+`FORGE` = two folders above this skill's base directory. This skill only analyses and records. No production code, no tests, no branches, no commits: never run `git add` / `git commit`. brainstorm/KEY.md stays uncommitted; /forge:go commits it with the code in one commit.
+
+## Several tickets at once (`/forge:brainstorm APP-1 APP-2 ...`)
+One session for all of them; each ticket keeps its own `brainstorm/KEY.md` (GO, gate and /forge:go read them per ticket). Where a step says KEY, do it for each KEY:
+- Intake: `new-brainstorm` and read the ticket for each; size each.
+- Analysis: read the shared code, discovery.md and spec.md ONCE; write each ticket's `## Analysis` with only its own part. Find overlaps (same files, same data, one depending on another) and conflicts (one's goal is another's non-goal, incompatible options) and say them first; a conflict is the first question.
+- Questions: one queue for all tickets, most decision-relevant first; never ask the same thing twice. Prefix each question with the ticket(s) it affects. Record each Q/A and D in every brainstorm/KEY.md it affects (a shared decision: same `D<n>` text in each, `(shared with APP-2)`).
+- ACs, test plan, hypothesis: per ticket. Show all hypotheses in one message; the human confirms or corrects each.
+- Goldfish: ONE reviewer for the whole run, given every path (`brainstorm/APP-1.md brainstorm/APP-2.md`); it reports per ticket. Same one-round rule.
+- Hand over: one summary per ticket, then "If these are right, type `GO APP-1 APP-2`" (builds them together on one branch, one commit). The human may GO only some; the rest stay draft.
+- Too many to hold in one record set (more than ~5, or unrelated areas): say so and suggest splitting into groups.
 
 Stance: never agree by default. Stress-test the ask, including the human's ideas and your own recommendation. Everything that matters must be written in brainstorm/KEY.md: /forge:go may run in a new session with only that file.
 

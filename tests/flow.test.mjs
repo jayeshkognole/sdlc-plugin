@@ -42,21 +42,20 @@ test('flow: local ticket to a verified change', () => {
   sh(dir, 'git', ['switch', '-q', '-c', 'forge/APP-1-cart-total']);
   forge('ticket', 'set', 'APP-1', 'in-progress');
 
-  // 3. red: code is blocked until tests are seen failing and committed
+  // 3. red: code is blocked until tests are seen failing (signed evidence, no commit)
   const code = { file_path: path.join(dir, 'src/cart.mjs'), content: 'export const total = (items, tax) => items.reduce((a, b) => a + b, 0) * (1 + tax);\n' };
   assert.equal(pre('Write', code), 'deny');
   write(dir, 'tests/cart.test.mjs', "import test from 'node:test';\nimport assert from 'node:assert/strict';\ntest('AC1 total with tax', async () => {\n  const { total } = await import('../src/cart.mjs').catch(() => ({ total: () => NaN }));\n  assert.equal(total([10, 5], 0.1), 16.5);\n});\n");
   const red = forge('red', 'APP-1');
   assert.equal(red.ok, true, JSON.stringify(red));
-  sh(dir, 'git', ['add', 'tests/cart.test.mjs', '.forge/red/APP-1.json', 'brainstorm', 'backlog', '.forge/go-log.jsonl']);
-  assert.equal(pre('Bash', { command: 'git commit -m "test(APP-1): red"' }), 'allow');
-  sh(dir, 'git', ['commit', '-q', '-m', 'test(APP-1): red']);
 
-  // 4. green
+  // 4. green, then one commit once the human is satisfied and the tests pass
   assert.equal(pre('Write', code), 'allow');
   write(dir, 'src/cart.mjs', code.content);
+  sh(dir, 'node', ['--test', 'tests/']);
   sh(dir, 'git', ['add', '-A']);
-  sh(dir, 'git', ['commit', '-q', '-m', 'feat(APP-1): green']);
+  assert.equal(pre('Bash', { command: 'git commit -m "feat(APP-1): cart total with tax"' }), 'allow');
+  sh(dir, 'git', ['commit', '-q', '-m', 'feat(APP-1): cart total with tax']);
 
   // 5. verify: lint, build, unit + coverage on changed lines, licences, bundle budget
   const v = sh(dir, 'node', [path.join(PLUGIN_ROOT, 'scripts/verify.mjs'), '--project', dir, '--only', 'lint,build,unit,licences,nfr', '--json'], { allowFail: true });
