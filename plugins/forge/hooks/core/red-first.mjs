@@ -5,7 +5,7 @@ import { keysFromBranch } from './git-guard.mjs';
 import { checkRedEvidence } from './red.mjs';
 
 // TDD: on a feature/KEY-* or bug/KEY-* branch, production code cannot be written until
-// `forge.mjs red KEY` has signed .forge/red/KEY.json: tests seen failing before any code (red.mjs).
+// `forge.mjs red KEY` has signed red_record in brainstorm/KEY.md: tests seen failing before any code (red.mjs).
 
 function isProductionCode(ctx, p, cwd) {
   const loc = locate(ctx.projectDir, p, cwd ?? ctx.cwd);

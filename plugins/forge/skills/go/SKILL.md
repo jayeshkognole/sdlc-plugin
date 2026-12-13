@@ -29,7 +29,7 @@ Build them together on one branch, with one review, one test run, one commit, on
 - GO covers: the branch, tests and code inside the allowlist, one commit, pushing that branch, moving THIS ticket. Not: opening a PR, merging, pushing to main, widening access, editing existing tests, secrets, other tickets.
 
 ## Stage 1 - Branch
-- `git status --porcelain` may list only `brainstorm/KEY.md`, `backlog/KEY.md` and `.forge/go-log.jsonl` (the uncommitted brainstorm); anything else -> STOP and ask.
+- `git status --porcelain` may list only `brainstorm/KEY.md` and `backlog/KEY.md` (the uncommitted brainstorm); anything else -> STOP and ask.
 - Base: `--base <branch>` or the branch the user named, else `baseBranch` in `.forge/config.json` (default `main`). Local tracker: `forge.mjs ticket set KEY in-progress`.
 - `git fetch origin && git switch <base> && git pull --ff-only` (no fast-forward -> STOP and ask). Then `git switch -c <type>/KEY-<2-3-word-kebab>`: `bug` for bugs, `feature` for features/chores (from the ticket type, else ask). E.g. `feature/PROJ-123-export-invoices-csv`. The uncommitted brainstorm files move with you; do not commit them.
 
@@ -41,11 +41,11 @@ One row per AC (bugs: the reproduction first), in build order, each step small a
 ## Stage 3 - Red
 - Use `superpowers:test-driven-development`. Write exactly the tests in `## Test plan` (one per AC at its stated level; variants as one parametrised test; extend existing test files first; e2e via mockup `data-testid`s). Do not add tests the plan does not list; more only when a Stage 6 gate needs them (uncovered changed lines, surviving mutants).
 - Every new test must FAIL for the expected reason (assertion, missing behaviour), not a syntax/import/config error. A test that passes before the code exists tests nothing: rewrite it.
-- `node "$FORGE/scripts/forge.mjs" red KEY`: refuses if the tests pass, never really ran (importing the module you are about to write is a valid red), or production code has already changed; else signs `.forge/red/KEY.json` with the hash of every new/changed test file. Refused -> fix the tests, rerun.
+- `node "$FORGE/scripts/forge.mjs" red KEY`: refuses if the tests pass, never really ran (importing the module you are about to write is a valid red), or production code has already changed; else signs a `red_record` frontmatter field in brainstorm/KEY.md with the hash of every new/changed test file. Refused -> fix the tests, rerun.
 - Failing summary -> `## Test evidence` (Red). No commit. From now on the signed tests are locked (a hook asks the human before any edit).
 
 ## Stage 4 - Green
-- A hook blocks production code until valid signed red evidence (`.forge/red/KEY.json`) exists.
+- A hook blocks production code until valid signed red evidence (`red_record` in brainstorm/KEY.md) exists.
 - Minimum code to pass; run the WHOLE suite.
 - Protected (a hook asks the human): committed tests; test/lint/coverage/mutation/type config and their package.json/pyproject sections; added `.skip`, `.only`, `xit`, `@pytest.mark.skip`, coverage/type/lint ignores. Never weaken, skip or delete tests or update snapshots to hide failures. A truly wrong test: explain, let the human approve, record under `## Test changes approved`.
 - Green summary -> `## Test evidence`. No commit.
@@ -66,7 +66,7 @@ Names, duplication, structure; suite green after each step. No commit.
 
 ## Stage 8 - Test, commit, verify, push
 1. Run the WHOLE test suite once. Any failure -> fix, show the human what changed, rerun. Do not commit on red.
-2. All green -> ONE commit with everything (tests, `.forge/red/KEY.json`, code, brainstorm/KEY.md, `.forge/go-log.jsonl`, discovery.md, spec.md, backlog/KEY.md): `git add -A && git commit -m "feat(KEY): <summary>"` (`fix(KEY): ...` for bugs).
+2. All green -> ONE commit with everything (tests, code, brainstorm/KEY.md, discovery.md, spec.md, backlog/KEY.md; never create other evidence or report files): `git add -A && git commit -m "feat(KEY): <summary>"` (`fix(KEY): ...` for bugs).
 3. `./verify.sh KEY` (gates below). Failing gate -> fix, rerun the whole suite, `git commit --amend --no-edit` (still one commit), rerun verify.sh. Repeat until exit 0.
 4. Only after verify passes: `git push -u origin <branch>`. No PR: give the human the compare link (from the push output, or `https://github.com/<owner>/<repo>/compare/<base>...<branch>?expand=1`) and the PR body from `$FORGE/templates/pr-body.md` in case they open one.
 5. Remote tracker (`tracker.type`), this ticket only (local was done in Stage 7):
@@ -79,7 +79,7 @@ Names, duplication, structure; suite green after each step. No commit.
 - Design: if `mockups/ux.html` already covers the changed screens, or the change is a small UI tweak, skip `impeccable`/`unslop` (the human can run them anytime); verify.sh still runs e2e + axe. Only for a new or redesigned screen with no mockup: `impeccable` audit and `unslop`, fix serious issues (iOS/iPadOS: also `${CLAUDE_PLUGIN_ROOT}/skills/mockup/references/ios-hig.md`).
 - `./verify.sh KEY` (project root): per package format, lint, types, build, unit + LCOV, mutation on changed files; then e2e + axe, dependency audit, licences, gitleaks, semgrep (new vs base), optional NFR; gates: changed-line coverage (90%), mutation (70%), no open high/critical, every required scanner ran, licences allowed. Exit 0 = pass. Logs: `.forge/reports/logs/KEY/`.
 - Failing gate: fix the code or add meaningful tests (kill surviving mutants), rerun. `.forge/config.json` (thresholds, `security.ignore`, `licences.exceptions`, `verify.commands`) and `verify.sh` are human-owned: never lower, ignore or exclude yourself. False positive: explain; the human adds an ignore with reason and expiry. "not set up (required)": tell the human exactly what to add (see `/forge:doctor`).
-- Gates table (`.forge/reports/KEY-gates.md`) -> `## Test evidence` (amend it into the commit).
+- Gates summary (pass/fail per gate, from verify.sh output) -> `## Test evidence` in brainstorm/KEY.md (amend it into the commit). Do not save a separate report file.
 - Use `superpowers:verification-before-completion` before claiming success.
 
 ### Spec sync (Stage 7)

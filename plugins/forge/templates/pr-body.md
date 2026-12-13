@@ -24,7 +24,7 @@ Brainstorm: `brainstorm/{{KEY}}.md` (GO by {{CONFIRMED_BY}} at {{CONFIRMED_AT}})
 ```
 </details>
 
-### Gates (`./verify.sh {{KEY}}`, paste `.forge/reports/{{KEY}}-gates.md`)
+### Gates (`./verify.sh {{KEY}}`, paste the gates table it prints)
 | Gate | Threshold | Result |
 |------|-----------|--------|
 | Format / lint / type-check / build | pass | |
@@ -34,7 +34,7 @@ Brainstorm: `brainstorm/{{KEY}}.md` (GO by {{CONFIRMED_BY}} at {{CONFIRMED_AT}})
 | Playwright e2e + axe | no failures | |
 | Security scanners (semgrep, gitleaks, audit, /forge:secure if run) | no open high/critical; all ran | |
 | Dependency licences | all allowed | |
-| Red run | signed `.forge/red/{{KEY}}.json` (tests seen failing before any code) | |
+| Red run | signed `red_record` in brainstorm/{{KEY}}.md (tests seen failing before any code) | |
 
 ### Security summary
 ...

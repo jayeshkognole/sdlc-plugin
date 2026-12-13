@@ -14,7 +14,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { loadConfig, git } from '../hooks/core/common.mjs';
 import { matchAny } from '../hooks/core/glob.mjs';
-import { changedLines, evaluateGates, readSecurityDir, renderGates, writeGatesReport } from './gates.mjs';
+import { changedLines, evaluateGates, readSecurityDir, renderGates } from './gates.mjs';
 import { evaluateLicences, nodePackages, pythonLicence, PY_LICENCE_SCRIPT } from './lib/licences.mjs';
 
 export const SCRIPT_ALIASES = {
@@ -390,7 +390,6 @@ export async function verify({ projectDir, key = 'change', only = null, quiet = 
   }).filter((g) => (want('unit') || !g.gate.startsWith('Coverage')) && (want('mutation') || !g.gate.startsWith('Mutation')));
   const ok = gates.every((g) => g.pass);
   const md = renderGates(key, base, gates);
-  writeGatesReport(projectDir, key, md);
   return { ok, gates, md, unitExit, unitOutput };
 }
 

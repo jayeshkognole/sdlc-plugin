@@ -43,7 +43,6 @@ test('allowlist: Claude cannot widen its own access or edit settings', () => {
   assert.equal(pre(dir, 'Edit', { file_path: path.join(dir, '.forge/allowed-paths'), old_string: 'src/**', new_string: '**' }), 'deny');
   assert.equal(pre(dir, 'Write', { file_path: path.join(dir, '.claude/settings.json'), content: '{}' }), 'deny');
   assert.equal(pre(dir, 'Bash', { command: 'echo "**" >> .forge/allowed-paths' }), 'deny');
-  assert.equal(pre(dir, 'Write', { file_path: path.join(dir, '.forge/go-log.jsonl'), content: '{}' }), 'deny');
 });
 
 test('allowlist: decoys are hard-denied', () => {
@@ -113,7 +112,7 @@ test('status guard: a forged status line fails verification', () => {
   write(dir, 'brainstorm/PROJ-9.md', brainstorm('PROJ-9', 'confirmed').replace('confirmed_by:', 'confirmed_by: Someone'));
   const v = verifyGo(dir, 'PROJ-9');
   assert.equal(v.ok, false);
-  assert.match(v.reason, /no GO entry/);
+  assert.match(v.reason, /no signed GO record/);
 });
 
 test('status guard: discovery.md is append-only', () => {

@@ -20,6 +20,7 @@ function nodeProject() {
   write(dir, 'package.json', `${JSON.stringify({ name: 'demo', private: true, type: 'module', scripts: { test: 'node --test' } }, null, 2)}\n`);
   fs.mkdirSync(path.join(dir, 'node_modules'));
   write(dir, 'tests/base.test.mjs', "import test from 'node:test';\ntest('base', () => {});\n");
+  for (const k of ['PROJ-8', 'PROJ-9', 'APP-1', 'APP-2']) write(dir, `brainstorm/${k}.md`, brainstorm(k)); // red_record lives here
   sh(dir, 'git', ['add', '-A']);
   sh(dir, 'git', ['commit', '-q', '-m', 'node project']);
   return dir;
@@ -41,7 +42,7 @@ test('inline: finds interpreter code, its writes and literal paths', () => {
 
 test('inline: interpreter bypasses of the guards are closed', () => {
   const dir = nodeProject();
-  assert.equal(pre(dir, 'Bash', { command: `node -e "require('fs').appendFileSync('.forge/go-log.jsonl','{}')"` }), 'deny');
+  assert.equal(pre(dir, 'Bash', { command: `node -e "require('fs').appendFileSync('.forge/config.json','{}')"` }), 'deny');
   assert.equal(pre(dir, 'Bash', { command: `python3 -c "print(open('.env').read())"` }), 'deny');
   assert.equal(pre(dir, 'Bash', { command: `python3 -c "import os; os.remove(os.environ['X'])"` }), 'ask', 'writes to paths Forge cannot see');
   assert.equal(pre(dir, 'Bash', { command: 'echo "x" | python3' }), 'ask');
@@ -63,10 +64,10 @@ test('signing key: hard-denied to Claude, records verify only when signed here',
 });
 
 // ---- GO records ------------------------------------------------------------------------
-test('GO: a hand-written (unsigned) GO log entry does not verify; the human can GO again', () => {
+test('GO: a hand-written (unsigned) GO record does not verify; the human can GO again', () => {
   const dir = makeProject();
-  write(dir, 'brainstorm/PROJ-4.md', brainstorm('PROJ-4', 'confirmed').replace('confirmed_by:', 'confirmed_by: Ann').replace('confirmed_at:', 'confirmed_at: t'));
-  fs.appendFileSync(path.join(dir, '.forge/go-log.jsonl'), `${JSON.stringify({ type: 'go', key: 'PROJ-4', by: 'Ann', at: 't' })}\n`);
+  const forged = `go_record: ${JSON.stringify({ type: 'go', key: 'PROJ-4', by: 'Ann', at: 't' })}\n`;
+  write(dir, 'brainstorm/PROJ-4.md', brainstorm('PROJ-4', 'confirmed', forged).replace('confirmed_by:', 'confirmed_by: Ann').replace('confirmed_at:', 'confirmed_at: t'));
   const v = verifyGo(dir, 'PROJ-4');
   assert.equal(v.ok, false);
   assert.match(v.reason, /not signed/);
@@ -179,7 +180,10 @@ test('red: forge.mjs red requires failing tests that load, then unlocks producti
   const r = JSON.parse(forge(dir, 'red', 'PROJ-9', '--json').stdout);
   assert.equal(r.ok, true, JSON.stringify(r));
   assert.deepEqual(r.testFiles, ['tests/sum.test.mjs']);
-  assert.equal(pre(dir, 'Write', { file_path: path.join(dir, '.forge/red/PROJ-9.json'), content: '{}' }), 'deny', 'evidence is not writable by Claude');
+  const bs = fs.readFileSync(path.join(dir, 'brainstorm/PROJ-9.md'), 'utf8');
+  const redLine = bs.match(/^red_record: .*$/m)[0];
+  assert.equal(pre(dir, 'Edit', { file_path: path.join(dir, 'brainstorm/PROJ-9.md'), old_string: redLine, new_string: 'red_record:' }), 'deny', 'evidence is not editable by Claude');
+  assert.ok(!fs.existsSync(path.join(dir, '.forge/red')), 'no separate evidence file');
 
   // no commit needed: the signed evidence unlocks production code
   const code = { file_path: path.join(dir, 'src/sum.mjs'), content: 'export const sum = (a, b) => a + b;\n' };

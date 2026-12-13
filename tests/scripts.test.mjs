@@ -52,7 +52,17 @@ test('gates: mutation scores', () => {
   assert.equal(mutmutScore({ killed: 7, timeout: 1, survived: 1, no_tests: 1 }).percent, 80);
 });
 
-test('gates CLI: fails below threshold and writes a report', () => {
+test('GO writes only brainstorm/KEY.md: no GO log file, record lives in its frontmatter', () => {
+  const dir = makeProject();
+  assert.ok(!fs.existsSync(path.join(dir, '.forge/go-log.jsonl')), 'init creates no GO log');
+  write(dir, 'brainstorm/PROJ-5.md', brainstorm('PROJ-5'));
+  runHook('go-capture.mjs', { cwd: dir, prompt: 'GO PROJ-5' });
+  assert.ok(!fs.existsSync(path.join(dir, '.forge/go-log.jsonl')));
+  assert.match(fs.readFileSync(path.join(dir, 'brainstorm/PROJ-5.md'), 'utf8'), /^go_record: \{.*"sig":/m);
+  assert.deepEqual(sh(dir, 'git', ['status', '--porcelain']).stdout.trim().split('\n'), ['?? brainstorm/PROJ-5.md']);
+});
+
+test('gates CLI: fails below threshold and writes no report file', () => {
   const dir = makeProject();
   sh(dir, 'git', ['checkout', '-q', '-b', 'forge/PROJ-1-x']);
   write(dir, 'src/app.ts', 'export const x = 1;\nexport const y = 2;\nexport const z = 3;\n');
@@ -62,7 +72,7 @@ test('gates CLI: fails below threshold and writes a report', () => {
   const out = JSON.parse(r.stdout);
   assert.equal(out.gates[0].pass, false);
   assert.match(out.gates[0].result, /0\.0% \(0\/2\)/);
-  assert.ok(fs.existsSync(path.join(dir, '.forge/reports/PROJ-1-gates.md')));
+  assert.ok(!fs.existsSync(path.join(dir, '.forge/reports/PROJ-1-gates.md')));
 });
 
 test('forge.mjs: status suggestion, gate and new brainstorm', () => {

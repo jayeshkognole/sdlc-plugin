@@ -76,7 +76,6 @@ else if (['main', 'master', 'trunk', 'develop'].includes(cur)) config.baseBranch
 create('.forge/config.json', `${JSON.stringify(config, null, 2)}\n`);
 create('.forge/allowed-paths', tpl('allowed-paths'));
 create('.forge/decoys', tpl('decoys'));
-create('.forge/go-log.jsonl', '');
 create('verify.sh', tpl('verify.sh'));
 if (done.includes('verify.sh')) fs.chmodSync(path.join(projectDir, 'verify.sh'), 0o755);
 

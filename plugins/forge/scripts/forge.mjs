@@ -5,7 +5,7 @@
 //   forge.mjs access [check <path>...] show the allowlist, or check paths
 //   forge.mjs new-brainstorm KEY [--type feature|bug] [--title "..."]
 //   forge.mjs discovery-entry KEY         print a discovery.md block skeleton for KEY
-//   forge.mjs red KEY                     run the unit tests, require a real failure, sign .forge/red/KEY.json
+//   forge.mjs red KEY                     run the unit tests, require a real failure, sign red_record in brainstorm/KEY.md
 //   forge.mjs ticket new --title "..." [--type feature|bug|chore] [--feature F-01] [--priority P1] [--depends APP-1,APP-2]
 //   forge.mjs ticket list | ticket set KEY <todo|in-progress|review|done>      local tracker (backlog/)
 //   forge.mjs readiness                   unchecked required items in ops/readiness.md (exit 1 if any)
@@ -13,7 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { forgeEnabled, loadPolicy, loadConfig, readText, parseFrontmatter, currentBranch, git, HARD_DENY, WRITE_DENY } from '../hooks/core/common.mjs';
-import { verifyGo, verifyApproval, KEY_RE, readGoLog } from '../hooks/core/confirm.mjs';
+import { verifyGo, verifyApproval, KEY_RE } from '../hooks/core/confirm.mjs';
 import { keysFromBranch } from '../hooks/core/git-guard.mjs';
 import { workingTestFiles, workingProductionFiles, lockedByRed, writeRedEvidence, loadErrorIn, redFile } from '../hooks/core/red.mjs';
 import { setFrontmatterFields } from '../hooks/core/common.mjs';
@@ -68,7 +68,6 @@ function status() {
     tickets,
     backlog: listTickets().filter((t) => t.status !== 'done').slice(0, 20),
     watchdog: readText(path.join(projectDir, '.forge/watch/state.json')) ? JSON.parse(readText(path.join(projectDir, '.forge/watch/state.json'))) : null,
-    lastGo: readGoLog(projectDir).slice(-1)[0] ?? null,
   };
   s.suggestion = suggest(s);
   return s;

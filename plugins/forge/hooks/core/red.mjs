@@ -2,16 +2,18 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { matchAny } from './glob.mjs';
-import { git, readText, NON_CODE } from './common.mjs';
+import { git, readText, parseFrontmatter, setFrontmatterFields, NON_CODE } from './common.mjs';
 import { sign, verifySigned, sha256 } from './sign.mjs';
 
 // TDD evidence. `forge.mjs red KEY` runs the unit tests, requires them to FAIL (and to
-// fail on assertions, not on load errors), and writes a signed .forge/red/KEY.json with
-// the hash of every new / changed test file. It refuses once production code has changed,
-// so the evidence proves the tests came first. The red-first guard then accepts that
-// evidence (no commit needed), and test protection locks the listed test files.
+// fail on assertions, not on load errors), and signs a one-line `red_record` field in the
+// frontmatter of brainstorm/KEY.md with the hash of every new / changed test file (no
+// separate evidence file). It refuses once production code has changed, so the evidence
+// proves the tests came first. The red-first guard then accepts that evidence (no commit
+// needed), and test protection locks the listed test files.
 
-export const redFile = (key) => `.forge/red/${key}.json`;
+export const RED_FIELD = 'red_record';
+export const redFile = (key) => `brainstorm/${key}.md`;
 
 // Output that means the tests never ran: not a real red.
 export const LOAD_ERRORS = [
@@ -71,12 +73,14 @@ export function workingTestFiles(projectDir, cfg) {
   return out;
 }
 
-export function writeRedEvidence(projectDir, key, { exit, output, testFiles }) {
+// The failing summary goes into ## Test evidence (by the skill), not into the record.
+export function writeRedEvidence(projectDir, key, { exit, testFiles }) {
   const head = git(projectDir, ['rev-parse', 'HEAD']);
-  const rec = sign({ type: 'red', key, at: new Date().toISOString(), head: head.ok ? head.out : null, exit, testFiles, outputTail: output.split('\n').slice(-40).join('\n') });
+  const rec = sign({ type: 'red', key, at: new Date().toISOString(), head: head.ok ? head.out : null, exit, testFiles });
   const f = path.join(projectDir, redFile(key));
-  fs.mkdirSync(path.dirname(f), { recursive: true });
-  fs.writeFileSync(f, `${JSON.stringify(rec, null, 2)}\n`);
+  const text = readText(f);
+  if (text == null) throw new Error(`${redFile(key)} not found: run /forge:brainstorm ${key} first`);
+  fs.writeFileSync(f, setFrontmatterFields(text, { [RED_FIELD]: JSON.stringify(rec) }));
   return rec;
 }
 
@@ -92,13 +96,13 @@ export function workingProductionFiles(projectDir, cfg) {
 
 /** The signed red evidence for KEY in the working tree: { ok, ev } or { ok: false, reason }. */
 export function readRedEvidence(projectDir, key) {
-  const text = readText(path.join(projectDir, redFile(key)));
-  if (!text) return { ok: false, reason: `no red-run evidence: write the failing tests, then run \`node <forge>/scripts/forge.mjs red ${key}\`` };
+  const raw = parseFrontmatter(readText(path.join(projectDir, redFile(key))) ?? '')[RED_FIELD];
+  if (!raw) return { ok: false, reason: `no red-run evidence: write the failing tests, then run \`node <forge>/scripts/forge.mjs red ${key}\`` };
   let ev;
   try {
-    ev = JSON.parse(text);
+    ev = JSON.parse(raw);
   } catch {
-    return { ok: false, reason: `${redFile(key)} is not valid JSON` };
+    return { ok: false, reason: `${RED_FIELD} in ${redFile(key)} is not valid JSON` };
   }
   const s = verifySigned(ev);
   if (!s.ok) return { ok: false, reason: `${redFile(key)}: ${s.reason}` };
