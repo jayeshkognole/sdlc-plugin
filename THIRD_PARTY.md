@@ -19,7 +19,7 @@ Each vendored folder keeps its upstream LICENSE. Licence notes:
 | supabase-agent-skills | [supabase/agent-skills](https://github.com/supabase/agent-skills) | `c9be0e931b79` | 2026-10-02 | MIT | postgres-best-practices (data) |
 | wshobson-agents | [wshobson/agents](https://github.com/wshobson/agents) | `31c8c6b062bf` | 2026-12-08 | MIT | backend-development (data), api-scaffolding (data), database-design (data), c4-architecture (data) |
 | cloudflare-security-audit | [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill) | `c1c8a8c14710` | 2026-09-14 | MIT | security-audit (security) |
-| gitguardian-agent-skills | [GitGuardian/agent-skills](https://github.com/GitGuardian/agent-skills) | `091592875d87` | 2026-11-20 | MIT | gitguardian (security) |
+| gitguardian-agent-skills | [GitGuardian/agent-skills](https://github.com/GitGuardian/agent-skills) | `d285c8e47b9e` | 2026-12-14 | MIT | gitguardian (security) |
 | marketingskills | [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) | `b985a4d73074` | 2026-12-06 | MIT | marketing-skills (gtm) |
 | knowledge-work-plugins | [anthropics/knowledge-work-plugins](https://github.com/anthropics/knowledge-work-plugins) | `dd766e19e97d` | 2026-12-08 | Apache-2.0 | sales (gtm), customer-support (gtm), marketing (gtm) |
 | hermes | [divyekant/hermes](https://github.com/divyekant/hermes) | `35547826b47c` | 2026-03-10 | MIT | hermes (gtm) |
