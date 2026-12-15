@@ -9,7 +9,7 @@ Each vendored folder keeps its upstream LICENSE. Licence notes:
 
 | Vendor | Upstream | Pinned commit | Commit date | Licence | Plugins (profile) |
 |---|---|---|---|---|---|
-| superpowers | [obra/superpowers](https://github.com/obra/superpowers) | `22f0b463e7a5` | 2026-11-03 | MIT | superpowers (core) |
+| superpowers | [obra/superpowers](https://github.com/obra/superpowers) | `522986dabe61` | 2026-12-11 | MIT | superpowers (core) |
 | agent-browser | [vercel-labs/agent-browser](https://github.com/vercel-labs/agent-browser) | `a542c248bd03` | 2026-12-08 | Apache-2.0 | agent-browser (core) |
 | trailofbits-skills | [trailofbits/skills](https://github.com/trailofbits/skills) | `149d7b21f406` | 2026-11-12 | CC-BY-SA-4.0 | mutation-testing (core), property-based-testing (core), static-analysis (security), variant-analysis (security), differential-review (security), insecure-defaults (security), sharp-edges (security), supply-chain-risk-auditor (security) |
 | impeccable | [pbakaus/impeccable](https://github.com/pbakaus/impeccable) | `4fcd5b77e447` | 2026-12-08 | Apache-2.0 | impeccable (design) |
