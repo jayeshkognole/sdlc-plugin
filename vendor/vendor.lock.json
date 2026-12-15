@@ -62,12 +62,12 @@
   "impeccable": {
     "repo": "pbakaus/impeccable",
     "ref": "main",
-    "commit": "4fcd5b77e4472d567fed2211931351b2d98354ae",
-    "committedAt": "2026-12-08T10:20:17-08:00",
+    "commit": "98f0b42c348da5d7beb45b7f438b8cb98d397e90",
+    "committedAt": "2026-12-14T16:28:11-08:00",
     "license": "Apache-2.0",
     "detectedLicense": "Apache-2.0",
-    "files": 73,
-    "syncedAt": "2026-12-08T18:31:02.191Z"
+    "files": 72,
+    "syncedAt": "2026-12-15T01:01:38.078Z"
   },
   "knowledge-work-plugins": {
     "repo": "anthropics/knowledge-work-plugins",
