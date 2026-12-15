@@ -64,6 +64,7 @@ export const DEFAULT_CONFIG = {
     '**/*.feature',
   ],
   askOnUncoveredSearch: true,
+  cost: 'lean',
   brainstorm: { freshReview: 'auto' },
   tracker: { type: 'local', prefix: 'APP' },
   gates: {

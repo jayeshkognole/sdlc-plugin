@@ -67,6 +67,7 @@ function status() {
     },
     tickets,
     backlog: listTickets().filter((t) => t.status !== 'done').slice(0, 20),
+    cost: costMode(loadConfig(projectDir)),
     watchdog: readText(path.join(projectDir, '.forge/watch/state.json')) ? JSON.parse(readText(path.join(projectDir, '.forge/watch/state.json'))) : null,
   };
   s.suggestion = suggest(s);
@@ -94,12 +95,16 @@ function suggest(s) {
 }
 
 // gate APP-1 [APP-2 ...]: every ticket built together needs its own valid GO
+// lean (default): fewer tokens, one commit, no /forge:secure in go. full: accuracy first, every check.
+const costMode = (cfg) => (cfg.cost === 'full' ? 'full' : 'lean');
+
 function gate(keys) {
   if (!keys.length || !keys.every((k) => KEY_RE.test(k))) return { ok: false, reason: 'usage: forge.mjs gate PROJ-123 [PROJ-124 ...]' };
-  if (keys.length === 1) return gateOne(keys[0]);
+  const cost = costMode(loadConfig(projectDir));
+  if (keys.length === 1) return { ...gateOne(keys[0]), cost };
   const results = keys.map((k) => ({ key: k, ...gateOne(k) }));
   const failed = results.filter((r) => !r.ok);
-  return failed.length ? { ok: false, reason: failed.map((r) => `${r.key}: ${r.reason}`).join(' | '), results } : { ok: true, results };
+  return failed.length ? { ok: false, reason: failed.map((r) => `${r.key}: ${r.reason}`).join(' | '), results, cost } : { ok: true, results, cost };
 }
 
 function gateOne(key) {

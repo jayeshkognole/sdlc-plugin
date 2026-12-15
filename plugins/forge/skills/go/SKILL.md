@@ -1,6 +1,6 @@
 ---
 name: go
-description: Build one ticket, or several together on one branch with one commit (local backlog, GitHub issue or Jira), after the human GO - gate check, pull the base branch, feature/KEY or bug/KEY branch, plan, red tests first (signed red run), minimum code to green, refactor, human review until OK, discovery.md entry and spec.md sync, full test run, ONE commit, ./verify.sh (lint, types, build, coverage, mutation, e2e + axe, dependency audit, licences, secrets, SAST), push (no PR), tracker update. Use when the human types "GO KEY" / "GO KEY1 KEY2" or "/forge:go KEY [KEY...]", or a ticket's brainstorm is confirmed.
+description: Build one ticket, or several together on one branch with one commit (local backlog, GitHub issue or Jira), after the human GO - gate check, pull the base branch, feature/KEY or bug/KEY branch, plan, red tests first (signed red run), minimum code to green, refactor, human review until OK, discovery.md entry and spec.md sync, full test run, ONE commit, ./verify.sh (lint, types, build, coverage, mutation, e2e + axe, dependency audit, licences, secrets, SAST), push (no PR), tracker update. With `cost: full` in .forge/config.json: the complete flow instead (stage commits, /forge:secure, design audit, PR, tracker at start and PR). Use when the human types "GO KEY" / "GO KEY1 KEY2" or "/forge:go KEY [KEY...]", or a ticket's brainstorm is confirmed.
 ---
 
 # Forge go KEY [KEY...]
@@ -9,7 +9,9 @@ description: Build one ticket, or several together on one branch with one commit
 
 `FORGE` = two folders above this skill's base directory. Run the stages in order. A failed stage: stop, report, fix within the rules; never skip one.
 
-Commits: exactly ONE, in Stage 8, after the human approves the changes and the full test suite passes. No `git add` / `git commit` in any other stage.
+Cost mode: Stage 0's `gate` output has `cost` (from `.forge/config.json`, human-owned). `full` -> after Stage 0, read `references/full.md` (next to this file) and follow its stages instead of Stages 1-8 and "Never" below. `lean` (default) -> this file only, as written.
+
+Commits (lean): exactly ONE, in Stage 8, after the human approves the changes and the full test suite passes. No `git add` / `git commit` in any other stage.
 
 ## Several tickets at once (`/forge:go APP-1 APP-2 ...`, or the human typed `GO APP-1 APP-2`)
 Build them together on one branch, with one review, one test run, one commit, one verify and one push. Every stage below runs for all of them; where it says KEY, do it for each KEY:

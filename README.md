@@ -6,6 +6,8 @@ Forge takes work from an idea or a ticket (local backlog, GitHub Issues or Jira)
 
 Forge does not rewrite proven skills. It vendors pinned copies of them (Superpowers, Impeccable, Trail of Bits, Cloudflare, GitGuardian and others) and adds a thin orchestration layer plus the guardrails nobody else ships.
 
+Full technical guide (sample flow, every skill and plugin, cost mode, guardrails, honeytokens, PentAGI, gates): [docs/Forge-Agentic-SDLC-Technical-Guide.pdf](docs/Forge-Agentic-SDLC-Technical-Guide.pdf). Plugin table: [docs/Forge-Plugin-Lifecycle-Table.pdf](docs/Forge-Plugin-Lifecycle-Table.pdf).
+
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 - [Install](#install)
@@ -22,7 +24,7 @@ Forge does not rewrite proven skills. It vendors pinned copies of them (Superpow
 
 ## Install
 
-You need Node 22.20 or later, the Claude Code CLI (or the VS Code / Cursor extension) and git access to your remote (SSH or HTTPS). The GitHub CLI `gh` is optional (GitHub Issues tracker). `/forge:go` pushes the branch and gives you the compare link; you open and merge the PR.
+You need Node 22.20 or later, the Claude Code CLI (or the VS Code / Cursor extension) and git access to your remote (SSH or HTTPS). The GitHub CLI `gh` is optional (GitHub Issues tracker). `/forge:go` pushes the branch; in `lean` mode it gives you the compare link, in `full` mode it opens the PR (needs `gh`, else prints the body). You merge.
 
 ```bash
 git clone https://github.com/jayeshkognole/sdlc-plugin.git forge && cd forge
@@ -43,7 +45,7 @@ Profiles add optional plugin groups: `core` (always), `design`, `data`, `securit
 In the project you want to work on:
 
 ```
-/forge:init       enable Forge here (creates .forge/, verify.sh, discovery.md, backlog/, deny rules)
+/forge:init       enable Forge here (asks tracker and cost mode; creates .forge/, verify.sh, discovery.md, backlog/, deny rules)
 /forge:doctor     check git, tracker, Node, Python, Playwright, scanners, hooks (gh optional)
 /forge:forge      "what's next?" - the router reads project state and tells you
 ```
@@ -56,9 +58,10 @@ New app (once):   /forge:spec (full or express) -> APPROVE SPEC -> /forge:mockup
                   -> /forge:backlog (spec -> ordered vertical-slice tickets)
 
 Every ticket:     /forge:add-ticket (no key yet) -> /forge:brainstorm KEY
-                  (hypothesis, Q&A, non-goals, ACs, one Goldfish review) -> you type "GO KEY" (or "GO KEY1 KEY2")
+                  (hypothesis, Q&A, non-goals, ACs, Goldfish review) -> you type "GO KEY" (or "GO KEY1 KEY2")
                   -> /forge:go KEY  (branch from main or --base, plan, red + signed red run, green, refactor,
-                     ./verify.sh, PR + tracker, discovery.md entry, spec.md sync)
+                     your review, discovery.md entry, spec.md sync, ./verify.sh, push + tracker;
+                     lean: one commit, no PR / full: stage commits, /forge:secure, PR)
 
 Going live:       /forge:ops (observability, backups, runbook, launch-readiness checklist)
                   -> /forge:ship (containers, config, staging -> production, rollback; cloud chosen later)
@@ -67,6 +70,24 @@ Around it:        /forge:watch   /forge:secure   /forge:launch   /forge:access  
 ```
 
 `GO KEY` and `APPROVE ...` are lines **you type**. Claude cannot type them for you; see [Guardrails](#guardrails).
+
+## Cost mode: lean or full
+
+`/forge:init` asks how to balance token cost against thoroughness and stores the answer as `cost` in `.forge/config.json` (`--cost lean|full`). Only you can change it later: Claude cannot edit that file. Projects without the field run `lean`.
+
+| | `lean` (default): fewer tokens | `full`: accuracy first |
+|---|---|---|
+| Brainstorm questions | 2-4 independent questions per message; small / normal sizing | One question per message, with `superpowers:brainstorming` |
+| Test plan | One test per AC at the lowest level that proves it | Every angle that applies (unit, negative, property, integration, contract, security, e2e + axe, performance) |
+| Goldfish review | One round | Every ticket, up to 2 rounds |
+| Plan | Inline AC -> test table | `superpowers:writing-plans` |
+| Commits | One, after your OK and a green suite | One per stage: brainstorm, plan, red, green, refactor, gate fixes, docs |
+| `/forge:secure` in go | No (you trigger it) | Yes, on every diff |
+| Design audit (impeccable, unslop) | Only new screens with no mockup | Every UI change |
+| PR | Push only; you get the compare link and PR body | PR opened with `gh` (or body printed to paste) |
+| Tracker updates | Once, after push | At start (In Progress) and at PR (In Review) |
+
+Both modes keep every guardrail: signed GO, red before green, test protection, `./verify.sh` gates, your review before anything is final. No evidence or report files are written in either mode: only `brainstorm/KEY.md` and `discovery.md` record the work.
 
 ## Forge skills, one by one
 
@@ -77,7 +98,7 @@ Commands are namespaced by the plugin: `/forge:<skill>`. Each entry says what th
 | Skill | Use it when | Expects | Gives you |
 |---|---|---|---|
 | `/forge:forge` | You are unsure what to do next, or want to start something | A git project (Forge enabled or not) | The current state (branch, each ticket's status) and the single next step, or it runs that step |
-| `/forge:init` | First time in a repo | A git repo; tracker choice (`local` default, `github`, `jira`) | `.forge/` (config, allowlist, decoys, GO log), `verify.sh` (runs every check + gates; human-owned), `discovery.md`, `brainstorm/`, `backlog/`, `.gitattributes` and `.gitignore` entries, and hard-deny rules merged into `.claude/settings.json`. Only creates what is missing, never overwrites |
+| `/forge:init` | First time in a repo | A git repo; tracker choice (`local` default, `github`, `jira`); cost mode (`lean` default: fewer tokens, one commit, no `/forge:secure` in go, push without PR, one tracker update; `full`: the complete flow with every check, stage commits, PR and tracker updates at start and PR) | `.forge/` (config with `cost`, allowlist, decoys), `verify.sh` (runs every check + gates; human-owned), `discovery.md`, `brainstorm/`, `backlog/`, `.gitattributes` and `.gitignore` entries, and hard-deny rules merged into `.claude/settings.json`. Only creates what is missing, never overwrites |
 | `/forge:doctor` | Before starting, or when a step fails for environmental reasons | Nothing; optional profile list | A table of check, status, detail and fix: git identity and remote, `gh` auth, Node, Python and uv, Playwright and browsers, gitleaks / semgrep / pip-audit, the signing key, agent-browser, Docker (security profile), Forge hooks and a guard self-test, vendored skills, and the tracker (Jira workspace, project and transitions via the Atlassian connector when Jira is used). Ends with the one most important fix. Installs nothing without asking |
 | `/forge:access` | A permission prompt mentions `.forge/allowed-paths`, or work needs files outside the allowed area | A path or a reason | Which paths Claude may use, a check of specific paths, or a request for you to widen the allowlist. Claude cannot edit the allowlist itself |
 
@@ -98,14 +119,14 @@ Commands are namespaced by the plugin: `/forge:<skill>`. Each entry says what th
 | `/forge:add-ticket` | You have a bug or feature idea but no ticket yet | A description of the bug or feature | A ticket in your tracker (local `backlog/KEY.md`, a GitHub issue or a Jira issue, after you confirm the draft) assigned to you: clear title, detailed description, minimum requirements, a "Not to have" list, acceptance hints and open questions. Checks for duplicates first. Then offers `/forge:brainstorm KEY` |
 | `/forge:brainstorm KEY [KEY...]` | You mention a ticket, bug or feature (several: one session, shared analysis, one question queue, one Goldfish review across them, then `GO KEY1 KEY2`) | A ticket key (APP-12, GH-34, PROJ-123), several keys, or a description; the codebase | `brainstorm/KEY.md`: hypothesis, analysis of the code and history, non-goals, rejected alternatives, every question and answer, decisions, a fresh-context Goldfish review (one reviewer subagent that sees only the file), Given/When/Then acceptance criteria and a test plan. Status stays `draft`. Never writes production code |
 | *(you type)* `GO KEY` or `GO KEY1 KEY2` | The brainstorm is complete and you agree | A finished `brainstorm/KEY.md` | A recorded approval: status `confirmed` with your name and time, plus a signed `go_record` field in the file's frontmatter (signed with a local key Claude cannot read). Only your typed prompt or your own terminal can do this. The agreed sections are then frozen |
-| `/forge:go KEY [KEY...]` | After GO (several tickets: `GO APP-1 APP-2` builds them together on `feature/APP-1-APP-2-...` with one red run per ticket, one review, one commit `feat(APP-1,APP-2): ...`, one verify and one push) | A confirmed brainstorm and a clean working tree (the uncommitted brainstorm files aside); optional `--base <branch>` (default `main`, or `baseBranch` in config) | Stage by stage: gate check, latest base pulled, then branch `feature/KEY-...` (or `bug/KEY-...`) from it, plan, **red** tests proven failing by `forge.mjs red KEY` (signed evidence, no commit), **green** code, refactor, then your review until you reply OK. Then the `discovery.md` entry and a spec sync of `spec.md`, the whole test suite, **one commit** (`feat(KEY): ...` / `fix(KEY): ...`), `./verify.sh` (lint, types, build, tests, coverage, mutation, e2e, audit, licences, secrets, SAST; fixes are amended into the same commit), push only after verify passes (no PR: you get the compare link and a PR body), and the tracker update. Stops and asks if scope changes |
+| `/forge:go KEY [KEY...]` | After GO (several tickets: `GO APP-1 APP-2` builds them together on `feature/APP-1-APP-2-...` with one red run per ticket, one review, one commit `feat(APP-1,APP-2): ...`, one verify and one push) | A confirmed brainstorm and a clean working tree (the uncommitted brainstorm files aside); optional `--base <branch>` (default `main`, or `baseBranch` in config) | `full` mode: commits per stage, `/forge:secure` and the design audit on every change, your review, PR and tracker updates at start and PR (see [Cost mode](#cost-mode-lean-or-full)). `lean` mode, stage by stage: gate check, latest base pulled, then branch `feature/KEY-...` (or `bug/KEY-...`) from it, plan, **red** tests proven failing by `forge.mjs red KEY` (signed evidence, no commit), **green** code, refactor, then your review until you reply OK. Then the `discovery.md` entry and a spec sync of `spec.md`, the whole test suite, **one commit** (`feat(KEY): ...` / `fix(KEY): ...`), `./verify.sh` (lint, types, build, tests, coverage, mutation, e2e, audit, licences, secrets, SAST; fixes are amended into the same commit), push only after verify passes (no PR: you get the compare link and a PR body), and the tracker update. Stops and asks if scope changes |
 
 ### Always-on and release
 
 | Skill | Use it when | Expects | Gives you |
 |---|---|---|---|
 | `/forge:watch` | You want continuous end-to-end protection | Playwright tests; `watchdog` settings in `.forge/config.json` | A background watchdog that reruns e2e on file changes, on a timer, or both. Flaky tests are quarantined. A real regression is reproduced, a failing test is written, the fix goes on a `forge/fix-e2e-*` branch with a PR. After 3 failed attempts it stops and escalates to you |
-| `/forge:secure` | You trigger it: before a release, on a security ticket, or whenever you want a review (not run by `/forge:go`) | The diff or release; Docker only for the optional pentest | A findings file the verify gate reads (`reports/security/forge-secure.findings.json`), a findings table and a summary in `brainstorm/KEY.md`. Runs the Cloudflare audit, Trail of Bits static and variant analysis, secret scan and honeytokens. The optional PentAGI hacking simulation runs only against staging you own, and only when you explicitly trigger it |
+| `/forge:secure` | You trigger it: before a release, on a security ticket, or whenever you want a review (`/forge:go` runs it only in `full` cost mode) | The diff or release; Docker only for the optional pentest | A findings file the verify gate reads (`reports/security/forge-secure.findings.json`), a findings table and a summary in `brainstorm/KEY.md`. Runs the Cloudflare audit, Trail of Bits static and variant analysis, secret scan and honeytokens. The optional PentAGI hacking simulation runs only against staging you own, and only when you explicitly trigger it |
 | `/forge:ops` | Before going live, or for monitoring, alerts, backups, incidents | The app | Structured logging, error tracking, OpenTelemetry, SLO alerts, backups with a restore drill, `ops/runbook.md`, and the launch-readiness checklist `ops/readiness.md` (security, privacy and legal, billing, reliability, support) |
 | `/forge:ship` | First release, or setting up environments | `./verify.sh` green; readiness checklist | Cloud-agnostic Dockerfiles, compose, validated env config, health endpoints, migrations as a release step, smoke tests, `deploy/plan.md` with rollback. The cloud stays `undecided` until you pick it; then provider config is added. Production blocks on open required readiness items and needs your go-ahead |
 | `/forge:launch` | A feature merged, or a release is coming | Merged PRs, their brainstorms, `discovery.md`, spec GTM notes | Drafts under `gtm/<release>/`: release notes and docs, launch plan, landing copy, SEO, emails, social, sales one-pager, objections, call prep, support FAQ and KB articles. Claims must match what was built. Nothing is sent or posted |
@@ -179,7 +200,7 @@ Enforced by hooks that run on every tool call, not just written as instructions.
 | Rule | How it works |
 |---|---|
 | **Human GO** | Claude cannot set `status: confirmed` or approve the spec, mockup or schema. Only a prompt you type (`GO PROJ-123`, `APPROVE MOCKUP`) or your own terminal records approval, with name and time, in the file's frontmatter (`go_record` / `<gate>_record`), signed with a key in `~/.config/forge/` that Claude cannot read. A hand-written record does not verify. `/forge:go` checks the signature and that the agreed sections (hypothesis, decisions, ACs, non-goals, test plan) have not changed since the GO; the guard also blocks such edits |
-| **Path allowlist** | Claude reads and writes freely only inside `.forge/allowed-paths`. Anything else asks you. Secrets (`.env*`, keys, `secrets/`, the signing key) and honeytoken decoys are hard-denied. Claude cannot edit the allowlist, the GO log, red evidence, `verify.sh` or Claude settings. Code run through an interpreter (`node -e`, `python -c`, heredocs, script files) is inspected for the paths it touches; inline code that writes to paths Forge cannot see asks you |
+| **Path allowlist** | Claude reads and writes freely only inside `.forge/allowed-paths`. Anything else asks you. Secrets (`.env*`, keys, `secrets/`, the signing key) and honeytoken decoys are hard-denied. Claude cannot edit the allowlist, `.forge/config.json` (including `cost`), the signed GO / red records, `verify.sh` or Claude settings. Code run through an interpreter (`node -e`, `python -c`, heredocs, script files) is inspected for the paths it touches; inline code that writes to paths Forge cannot see asks you |
 | **Test protection** | Committed tests and snapshots cannot be edited, deleted or snapshot-updated without your approval. The same applies to committed test / coverage / mutation / lint / type-check / scanner config and the matching `package.json` scripts and `pyproject.toml` sections, and to any new `.skip`, `.only`, coverage-ignore, `@ts-ignore`, `eslint-disable`, `type: ignore` or `noqa`. New tests are fine |
 | **Git policy** | No commits or pushes on main, no merges, no `gh pr merge`. Commits on `feature/KEY-*` and `bug/KEY-*` branches must read `type(KEY): summary` |
 | **Red before green (TDD)** | On a `feature/KEY-*` or `bug/KEY-*` branch, writing production code is blocked until `forge.mjs red KEY` has signed a `red_record` field in `brainstorm/KEY.md`: the new tests ran and failed on assertions (not on syntax or import errors), before any production code changed. No commit is needed; the signed tests are locked from then on (edits need the human). Other tests, docs and config stay writable |
@@ -190,7 +211,7 @@ The Bash and interpreter checks are best-effort parsing (deliberately obfuscated
 
 ## Quality gates
 
-A PR from `/forge:go` needs all of these. Thresholds, ignores and exceptions live in `.forge/config.json` and only you change them.
+Every `/forge:go` push (both cost modes) needs all of these. Thresholds, ignores and exceptions live in `.forge/config.json` and only you change them.
 
 | Gate | Default |
 |---|---|
@@ -203,7 +224,7 @@ A PR from `/forge:go` needs all of these. Thresholds, ignores and exceptions liv
 | Dependency licences of what you ship | all in `licences.allowed` (MIT, Apache-2.0, BSD, ISC ...) or a human exception |
 | NFR (optional): bundle size, Lighthouse scores, k6 thresholds | your budgets in `nfr` |
 
-`./verify.sh [KEY] [--only lint,unit,...]` (created by `/forge:init`, human-owned) runs `scripts/verify.mjs`. It finds the packages (root, `backend/`, `frontend/`, `apps/*`, workspaces) and, for each React / Node / Python package, uses its own scripts or tool config (`lint`, `typecheck` / `check:types`, `build`, Vitest / Jest / pytest with LCOV, ruff, mypy, Stryker, mutmut). Override any command with `verify.commands` and the package list with `verify.packages`. Stale coverage and mutation reports are deleted before each run. Results: `.forge/reports/KEY-gates.md`, logs in `.forge/reports/logs/KEY/`. Exit 0 only if every gate passes.
+`./verify.sh [KEY] [--only lint,unit,...]` (created by `/forge:init`, human-owned) runs `scripts/verify.mjs`. It finds the packages (root, `backend/`, `frontend/`, `apps/*`, workspaces) and, for each React / Node / Python package, uses its own scripts or tool config (`lint`, `typecheck` / `check:types`, `build`, Vitest / Jest / pytest with LCOV, ruff, mypy, Stryker, mutmut). Override any command with `verify.commands` and the package list with `verify.packages`. Stale coverage and mutation reports are deleted before each run. Results: the gates table it prints, logs in `.forge/reports/logs/KEY/`. Exit 0 only if every gate passes.
 
 ### Run the gates in CI (no Claude needed)
 
@@ -213,7 +234,7 @@ A PR from `/forge:go` needs all of these. Thresholds, ignores and exceptions liv
 
 | Path | Purpose |
 |---|---|
-| `.forge/config.json` | Gate thresholds, base branch (default `main`), tracker (`local` / `github` / `jira`, ticket prefix), verify packages and commands, security ignores (with reason and expiry), allowed licences, NFR budgets, deploy target (`undecided` until chosen), Goldfish review mode, watchdog and Jira settings |
+| `.forge/config.json` | Cost mode (`lean` / `full`), gate thresholds, base branch (default `main`), tracker (`local` / `github` / `jira`, ticket prefix), verify packages and commands, security ignores (with reason and expiry), allowed licences, NFR budgets, deploy target (`undecided` until chosen), Goldfish review mode, watchdog and Jira settings |
 | `verify.sh` | One command that runs every test and gate; only you edit it |
 | `.forge/allowed-paths` | Paths Claude may use freely |
 | `.forge/decoys` | Honeytoken paths that are always denied |
@@ -244,7 +265,7 @@ plugins/forge/                    the Forge plugin
 vendor/                           pinned copies of upstream skills (vendor.json + vendor.lock.json)
 scripts/                          install, sync-vendor, build-marketplace, validate
 tests/                            node:test suite for hooks and scripts
-docs/                             the original plan (PDF)
+docs/                             the original plan, the technical guide and the plugin table (PDFs)
 ```
 
 ## Maintaining vendored skills

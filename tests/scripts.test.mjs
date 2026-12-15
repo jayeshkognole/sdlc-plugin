@@ -89,6 +89,24 @@ test('forge.mjs: status suggestion, gate and new brainstorm', () => {
   assert.deepEqual(acc.map((a) => a.read), ['allow', 'deny']);
 });
 
+test('cost mode: init sets lean by default or full on request; gate reports it; Claude cannot change it', () => {
+  const lean = makeProject();
+  const cli = (dir, ...a) => sh(dir, 'node', [path.join(PLUGIN_ROOT, 'scripts/forge.mjs'), ...a, '--project', dir], { allowFail: true });
+  assert.equal(JSON.parse(fs.readFileSync(path.join(lean, '.forge/config.json'), 'utf8')).cost, 'lean');
+  assert.equal(JSON.parse(cli(lean, 'status', '--json').stdout).cost, 'lean');
+
+  const full = makeProject({ init: false });
+  sh(full, 'node', [path.join(PLUGIN_ROOT, 'scripts/init-project.mjs'), '--project', full, '--quiet', '--cost', 'full']);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(full, '.forge/config.json'), 'utf8')).cost, 'full');
+  write(full, 'brainstorm/PROJ-5.md', brainstorm('PROJ-5'));
+  runHook('go-capture.mjs', { cwd: full, prompt: 'GO PROJ-5' });
+  assert.equal(JSON.parse(cli(full, 'gate', 'PROJ-5', '--json').stdout).cost, 'full');
+  assert.equal(runHook('guard.mjs', { cwd: full, tool_name: 'Edit', tool_input: { file_path: path.join(full, '.forge/config.json'), old_string: '"full"', new_string: '"lean"' } }).json.hookSpecificOutput.permissionDecision, 'deny');
+
+  const bad = makeProject({ init: false });
+  assert.equal(sh(bad, 'node', [path.join(PLUGIN_ROOT, 'scripts/init-project.mjs'), '--project', bad, '--quiet', '--cost', 'cheap'], { allowFail: true }).status, 2);
+});
+
 test('APPROVE prompts update spec.md', () => {
   const dir = makeProject();
   fs.copyFileSync(path.join(PLUGIN_ROOT, 'templates/spec.md'), path.join(dir, 'spec.md'));

@@ -7,7 +7,9 @@ description: Analyse one ticket or several together (local backlog APP-12, GitHu
 
 > **Scale rule: assume at least 100,000 (1 lakh) users will use this, many at once. Check every option against that load (queries, locks, payload size, fan-out, rate limits) and record the scale assumptions and risks in the analysis.**
 
-`FORGE` = two folders above this skill's base directory. This skill only analyses and records. No production code, no tests, no branches, no commits: never run `git add` / `git commit`. brainstorm/KEY.md stays uncommitted; /forge:go commits it with the code in one commit.
+`FORGE` = two folders above this skill's base directory. This skill only analyses and records. No production code, no tests, no branches, no commits: never run `git add` / `git commit`. brainstorm/KEY.md stays uncommitted; /forge:go commits it.
+
+Cost mode: read `cost` in `.forge/config.json` (human-owned). `full` -> also read `references/full.md` (next to this file); its overrides win. `lean` or missing -> this file only.
 
 ## Several tickets at once (`/forge:brainstorm APP-1 APP-2 ...`)
 One session for all of them; each ticket keeps its own `brainstorm/KEY.md` (GO, gate and /forge:go read them per ticket). Where a step says KEY, do it for each KEY:
