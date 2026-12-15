@@ -17,7 +17,7 @@ Each vendored folder keeps its upstream LICENSE. Licence notes:
 | hallmark | [Nutlope/hallmark](https://github.com/Nutlope/hallmark) | `04977e15f3df` | 2026-11-11 | MIT | hallmark (design) |
 | unslop | [heydamir/unslop](https://github.com/heydamir/unslop) | `8091f22aaf30` | 2026-12-05 | CC-BY-4.0 | unslop (design) |
 | supabase-agent-skills | [supabase/agent-skills](https://github.com/supabase/agent-skills) | `c9be0e931b79` | 2026-10-02 | MIT | postgres-best-practices (data) |
-| wshobson-agents | [wshobson/agents](https://github.com/wshobson/agents) | `31c8c6b062bf` | 2026-12-08 | MIT | backend-development (data), api-scaffolding (data), database-design (data), c4-architecture (data) |
+| wshobson-agents | [wshobson/agents](https://github.com/wshobson/agents) | `ec7a90c03fcb` | 2026-12-14 | MIT | backend-development (data), api-scaffolding (data), database-design (data), c4-architecture (data) |
 | cloudflare-security-audit | [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill) | `c1c8a8c14710` | 2026-09-14 | MIT | security-audit (security) |
 | gitguardian-agent-skills | [GitGuardian/agent-skills](https://github.com/GitGuardian/agent-skills) | `091592875d87` | 2026-11-20 | MIT | gitguardian (security) |
 | marketingskills | [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) | `b985a4d73074` | 2026-12-06 | MIT | marketing-skills (gtm) |
