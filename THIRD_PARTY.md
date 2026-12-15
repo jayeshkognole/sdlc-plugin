@@ -21,7 +21,7 @@ Each vendored folder keeps its upstream LICENSE. Licence notes:
 | cloudflare-security-audit | [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill) | `c1c8a8c14710` | 2026-09-14 | MIT | security-audit (security) |
 | gitguardian-agent-skills | [GitGuardian/agent-skills](https://github.com/GitGuardian/agent-skills) | `091592875d87` | 2026-11-20 | MIT | gitguardian (security) |
 | marketingskills | [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) | `b985a4d73074` | 2026-12-06 | MIT | marketing-skills (gtm) |
-| knowledge-work-plugins | [anthropics/knowledge-work-plugins](https://github.com/anthropics/knowledge-work-plugins) | `dd766e19e97d` | 2026-12-08 | Apache-2.0 | sales (gtm), customer-support (gtm), marketing (gtm) |
+| knowledge-work-plugins | [anthropics/knowledge-work-plugins](https://github.com/anthropics/knowledge-work-plugins) | `f25a35d97b8f` | 2026-12-14 | Apache-2.0 | sales (gtm), customer-support (gtm), marketing (gtm) |
 | hermes | [divyekant/hermes](https://github.com/divyekant/hermes) | `35547826b47c` | 2026-03-10 | MIT | hermes (gtm) |
 | threejs-skills | [cloudai-x/threejs-skills](https://github.com/cloudai-x/threejs-skills) | `0e181866f095` | 2026-10-19 | MIT | threejs (3d) |
 

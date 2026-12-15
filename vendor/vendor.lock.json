@@ -72,12 +72,12 @@
   "knowledge-work-plugins": {
     "repo": "anthropics/knowledge-work-plugins",
     "ref": "main",
-    "commit": "dd766e19e97d2aec04c83df34fbde08760e13171",
-    "committedAt": "2026-12-08T01:18:23Z",
+    "commit": "f25a35d97b8f776bae5361a19172c4d23b7694d6",
+    "committedAt": "2026-12-14T14:39:15-05:00",
     "license": "Apache-2.0",
     "detectedLicense": "Apache-2.0",
     "files": 65,
-    "syncedAt": "2026-12-08T18:31:17.117Z"
+    "syncedAt": "2026-12-15T01:03:26.462Z"
   },
   "marketingskills": {
     "repo": "coreyhaines31/marketingskills",
