@@ -82,12 +82,12 @@
   "marketingskills": {
     "repo": "coreyhaines31/marketingskills",
     "ref": "main",
-    "commit": "b985a4d730746020a35e0cc5b40b41ce09b296d4",
-    "committedAt": "2026-12-06T13:58:05-08:00",
+    "commit": "913b9028f33948979784d5fe012f604d42eb9b7c",
+    "committedAt": "2026-12-14T11:10:33-08:00",
     "license": "MIT",
     "detectedLicense": "MIT",
-    "files": 131,
-    "syncedAt": "2026-12-08T20:29:09.194Z"
+    "files": 138,
+    "syncedAt": "2026-12-15T01:03:14.271Z"
   },
   "supabase-agent-skills": {
     "repo": "supabase/agent-skills",
