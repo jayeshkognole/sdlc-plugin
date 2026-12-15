@@ -47,7 +47,7 @@ test('verify: lint + unit with LCOV + changed-line coverage pass on a clean chan
   assert.equal(g['Coverage on changed lines'].pass, true, g['Coverage on changed lines'].result);
   assert.ok(!('Mutation score on changed code' in g), 'mutation step not requested');
   assert.equal(r.status, 0, r.stdout);
-  assert.ok(fs.existsSync(path.join(dir, '.forge/reports/APP-1-gates.md')), 'key from branch name');
+  assert.ok(!fs.existsSync(path.join(dir, '.forge/reports/APP-1-gates.md')), 'no gates report file');
 });
 
 test('verify: a failing lint fails verify, and a missing required step fails too', () => {

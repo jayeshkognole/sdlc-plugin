@@ -5,7 +5,7 @@ description: Forge router for the spec-driven, test-driven SDLC + GTM workflow. 
 
 # Forge router
 
-Forge = spec -> mockup -> schema -> scaffold (pinned boilerplate) -> backlog -> per ticket: brainstorm -> human GO -> signed red run -> code -> ./verify.sh gates -> PR -> discovery -> spec sync; then ops readiness -> ship -> launch. Every step is recorded in Git.
+Forge = spec -> mockup -> schema -> scaffold (pinned boilerplate) -> backlog -> per ticket: brainstorm -> human GO -> signed red run -> code -> human review -> discovery -> spec sync -> ./verify.sh gates -> push (lean: one commit, no PR; full: stage commits, /forge:secure, PR; `cost` in .forge/config.json); then ops readiness -> ship -> launch. Every step is recorded in Git.
 
 `FORGE` below means the Forge plugin root: two folders above this skill's base directory (the SessionStart context also prints it as "Forge scripts: <root>/scripts").
 

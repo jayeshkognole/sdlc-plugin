@@ -7,7 +7,7 @@
 // Coverage on changed lines comes from LCOV (Vitest, Jest, c8, nyc, pytest-cov --cov-report=lcov).
 // Mutation score on changed files from Stryker JSON or mutmut CI stats. Security from scanner reports
 // (semgrep, npm audit, pip-audit, gitleaks, /forge:secure findings), never from counts typed by the agent.
-// Writes .forge/reports/<KEY>-gates.md and exits 1 when a gate fails.
+// Prints the gates table (no report file) and exits 1 when a gate fails.
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -252,12 +252,6 @@ export function renderGates(key, base, gates) {
   ].join('\n');
 }
 
-export function writeGatesReport(projectDir, key, md) {
-  const outDir = path.join(projectDir, '.forge/reports');
-  fs.mkdirSync(outDir, { recursive: true });
-  fs.writeFileSync(path.join(outDir, `${key}-gates.md`), md);
-}
-
 // ---- CLI ----------------------------------------------------------------------
 function main() {
   const args = process.argv.slice(2);
@@ -293,7 +287,6 @@ function main() {
   });
   const ok = gates.every((g) => g.pass);
   const md = renderGates(key, base, gates);
-  writeGatesReport(projectDir, key, md);
   if (args.includes('--json')) console.log(JSON.stringify({ ok, gates }, null, 2));
   else console.log(md);
   process.exit(ok ? 0 : 1);

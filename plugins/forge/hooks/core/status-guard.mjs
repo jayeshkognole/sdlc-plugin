@@ -5,8 +5,8 @@ import { locate, readText, parseFrontmatter, simulateWrite, allow, ask, deny, to
 import { contractHash } from './confirm.mjs';
 
 // Human-only state transitions recorded in files.
-//   brainstorm/KEY.md : status -> confirmed (the GO), confirmed_by, confirmed_at
-//   spec.md           : spec_status / mockup_status / schema_status -> approved, *_approved_by / *_approved_at
+//   brainstorm/KEY.md : status -> confirmed (the GO), confirmed_by, confirmed_at, go_record; red_record (forge.mjs red)
+//   spec.md           : spec_status / mockup_status / schema_status -> approved, *_approved_by / *_approved_at / *_record
 //   discovery.md      : append-only
 
 const BRAINSTORM = 'brainstorm/*.md';
@@ -27,7 +27,10 @@ export function checkBrainstormTransition(oldText, newText, rel) {
   if (oldText == null && now !== 'draft') return deny(`new brainstorm files must start with status: draft. ${HOW_TO_GO(key)}`);
   if (now === 'confirmed' && was !== 'confirmed') return deny(HOW_TO_GO(key));
   if (BUILD_STATES.has(now) && !BUILD_STATES.has(was ?? 'draft')) return deny(`cannot move ${key} from ${was} to ${now} without a GO. ${HOW_TO_GO(key)}`);
-  for (const f of ['confirmed_by', 'confirmed_at']) {
+  if ((before.red_record ?? '') !== (after.red_record ?? '')) {
+    return deny(`red_record is the signed red-run evidence: only \`forge.mjs red ${key}\` writes it.`);
+  }
+  for (const f of ['confirmed_by', 'confirmed_at', 'go_record']) {
     if ((before[f] ?? '') !== (after[f] ?? '') && !(now === 'draft' && !after[f])) {
       return deny(`${f} records the human GO and cannot be edited by Claude.`);
     }
@@ -49,7 +52,7 @@ export function checkSpecTransition(oldText, newText) {
     if (after[f] === 'approved' && before[f] !== 'approved') {
       return deny(`only the human approves the ${g}: they type \`APPROVE ${g.toUpperCase()}\` in Claude Code.`);
     }
-    for (const lock of [`${g}_approved_by`, `${g}_approved_at`]) {
+    for (const lock of [`${g}_approved_by`, `${g}_approved_at`, `${g}_record`]) {
       if ((before[lock] ?? '') !== (after[lock] ?? '') && after[f] === 'approved') {
         return deny(`${lock} records a human approval and cannot be edited by Claude.`);
       }

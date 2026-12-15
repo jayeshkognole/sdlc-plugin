@@ -52,7 +52,17 @@ test('gates: mutation scores', () => {
   assert.equal(mutmutScore({ killed: 7, timeout: 1, survived: 1, no_tests: 1 }).percent, 80);
 });
 
-test('gates CLI: fails below threshold and writes a report', () => {
+test('GO writes only brainstorm/KEY.md: no GO log file, record lives in its frontmatter', () => {
+  const dir = makeProject();
+  assert.ok(!fs.existsSync(path.join(dir, '.forge/go-log.jsonl')), 'init creates no GO log');
+  write(dir, 'brainstorm/PROJ-5.md', brainstorm('PROJ-5'));
+  runHook('go-capture.mjs', { cwd: dir, prompt: 'GO PROJ-5' });
+  assert.ok(!fs.existsSync(path.join(dir, '.forge/go-log.jsonl')));
+  assert.match(fs.readFileSync(path.join(dir, 'brainstorm/PROJ-5.md'), 'utf8'), /^go_record: \{.*"sig":/m);
+  assert.deepEqual(sh(dir, 'git', ['status', '--porcelain']).stdout.trim().split('\n'), ['?? brainstorm/PROJ-5.md']);
+});
+
+test('gates CLI: fails below threshold and writes no report file', () => {
   const dir = makeProject();
   sh(dir, 'git', ['checkout', '-q', '-b', 'forge/PROJ-1-x']);
   write(dir, 'src/app.ts', 'export const x = 1;\nexport const y = 2;\nexport const z = 3;\n');
@@ -62,7 +72,7 @@ test('gates CLI: fails below threshold and writes a report', () => {
   const out = JSON.parse(r.stdout);
   assert.equal(out.gates[0].pass, false);
   assert.match(out.gates[0].result, /0\.0% \(0\/2\)/);
-  assert.ok(fs.existsSync(path.join(dir, '.forge/reports/PROJ-1-gates.md')));
+  assert.ok(!fs.existsSync(path.join(dir, '.forge/reports/PROJ-1-gates.md')));
 });
 
 test('forge.mjs: status suggestion, gate and new brainstorm', () => {
@@ -77,6 +87,24 @@ test('forge.mjs: status suggestion, gate and new brainstorm', () => {
   assert.match(JSON.parse(cli('status', '--json').stdout).suggestion, /forge:go PROJ-5/);
   const acc = JSON.parse(cli('access', 'check', 'src/x.ts', '.env').stdout);
   assert.deepEqual(acc.map((a) => a.read), ['allow', 'deny']);
+});
+
+test('cost mode: init sets lean by default or full on request; gate reports it; Claude cannot change it', () => {
+  const lean = makeProject();
+  const cli = (dir, ...a) => sh(dir, 'node', [path.join(PLUGIN_ROOT, 'scripts/forge.mjs'), ...a, '--project', dir], { allowFail: true });
+  assert.equal(JSON.parse(fs.readFileSync(path.join(lean, '.forge/config.json'), 'utf8')).cost, 'lean');
+  assert.equal(JSON.parse(cli(lean, 'status', '--json').stdout).cost, 'lean');
+
+  const full = makeProject({ init: false });
+  sh(full, 'node', [path.join(PLUGIN_ROOT, 'scripts/init-project.mjs'), '--project', full, '--quiet', '--cost', 'full']);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(full, '.forge/config.json'), 'utf8')).cost, 'full');
+  write(full, 'brainstorm/PROJ-5.md', brainstorm('PROJ-5'));
+  runHook('go-capture.mjs', { cwd: full, prompt: 'GO PROJ-5' });
+  assert.equal(JSON.parse(cli(full, 'gate', 'PROJ-5', '--json').stdout).cost, 'full');
+  assert.equal(runHook('guard.mjs', { cwd: full, tool_name: 'Edit', tool_input: { file_path: path.join(full, '.forge/config.json'), old_string: '"full"', new_string: '"lean"' } }).json.hookSpecificOutput.permissionDecision, 'deny');
+
+  const bad = makeProject({ init: false });
+  assert.equal(sh(bad, 'node', [path.join(PLUGIN_ROOT, 'scripts/init-project.mjs'), '--project', bad, '--quiet', '--cost', 'cheap'], { allowFail: true }).status, 2);
 });
 
 test('APPROVE prompts update spec.md', () => {

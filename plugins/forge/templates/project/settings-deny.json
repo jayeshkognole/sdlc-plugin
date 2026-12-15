@@ -13,7 +13,6 @@
       "Edit(./.forge/allowed-paths)",
       "Edit(./.forge/decoys)",
       "Edit(./.forge/config.json)",
-      "Edit(./.forge/go-log.jsonl)",
       "Edit(./verify.sh)",
       "Edit(./.claude/settings.json)",
       "Edit(./.claude/settings.local.json)",

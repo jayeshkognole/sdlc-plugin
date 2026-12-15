@@ -2,7 +2,7 @@
 // Enable Forge in a project. Creates only what is missing; never overwrites
 // existing files (so it cannot be used to reset the allowlist or GO records).
 //
-//   node init-project.mjs [--project <dir>] [--tracker local|github|jira] [--prefix APP] [--jira-project KEY] [--quiet]
+//   node init-project.mjs [--project <dir>] [--tracker local|github|jira] [--prefix APP] [--jira-project KEY] [--cost lean|full] [--quiet]
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -61,6 +61,12 @@ if (!['local', 'github', 'jira'].includes(tracker)) {
   process.exit(2);
 }
 config.tracker.type = tracker;
+const cost = opt('--cost', 'lean');
+if (!['lean', 'full'].includes(cost)) {
+  console.error(`--cost must be lean or full (got ${cost})`);
+  process.exit(2);
+}
+config.cost = cost;
 if (prefix && !/^[A-Z][A-Z0-9_]+$/.test(prefix.toUpperCase())) {
   console.error('--prefix must be 2+ letters/digits starting with a letter, e.g. APP');
   process.exit(2);
@@ -76,7 +82,6 @@ else if (['main', 'master', 'trunk', 'develop'].includes(cur)) config.baseBranch
 create('.forge/config.json', `${JSON.stringify(config, null, 2)}\n`);
 create('.forge/allowed-paths', tpl('allowed-paths'));
 create('.forge/decoys', tpl('decoys'));
-create('.forge/go-log.jsonl', '');
 create('verify.sh', tpl('verify.sh'));
 if (done.includes('verify.sh')) fs.chmodSync(path.join(projectDir, 'verify.sh'), 0o755);
 

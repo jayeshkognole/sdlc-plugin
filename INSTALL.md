@@ -58,7 +58,7 @@ Install only what you need: hundreds of skills in context make it harder for Cla
 In the project you are building (not this repo):
 
 ```
-/forge:init      creates .forge/ (allowlist, config, decoys, GO log), discovery.md, brainstorm/, deny rules
+/forge:init      asks tracker and cost mode; creates .forge/ (allowlist, config, decoys), discovery.md, brainstorm/, deny rules
 /forge:doctor    checks git, gh, Jira, Node, Playwright, hooks, vendored skills
 /forge           tells you the next step
 ```
@@ -66,6 +66,8 @@ In the project you are building (not this repo):
 Forge's guard hooks do nothing in projects without `.forge/allowed-paths`, so installing Forge does not change how Claude behaves elsewhere.
 
 `/forge:init` also adds this repo as a known marketplace in the project's `.claude/settings.json`, so teammates who open the project are offered the Forge plugin automatically.
+
+Cost mode: `lean` (default) saves tokens (one commit, no `/forge:secure` in go, no PR, one tracker update); `full` runs the complete flow (stage commits, every check, PR, tracker at start and PR). Pass `--cost lean|full` or answer the question; change it later by editing `cost` in `.forge/config.json`. See README "Cost mode".
 
 ## 4. Ticket tracker (optional: Jira)
 

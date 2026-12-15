@@ -8,7 +8,6 @@ export const FORGE_DIR = '.forge';
 export const ALLOWLIST_FILE = '.forge/allowed-paths';
 export const DECOYS_FILE = '.forge/decoys';
 export const CONFIG_FILE = '.forge/config.json';
-export const GO_LOG_FILE = '.forge/go-log.jsonl';
 
 // Never readable or writable by Claude, whatever the allowlist says.
 export const HARD_DENY = [
@@ -37,14 +36,12 @@ export const WRITE_DENY = [
   '.forge/allowed-paths',
   '.forge/decoys',
   '.forge/config.json',
-  '.forge/go-log.jsonl',
   'verify.sh',
   '.forge/verify/**',
   '.github/workflows/forge-verify.yml',
   '.claude/settings.json',
   '.claude/settings.local.json',
   '.gitattributes',
-  '.forge/red/**',
 ];
 
 // Files that are never "production code" for the TDD red-first rule.
@@ -67,6 +64,7 @@ export const DEFAULT_CONFIG = {
     '**/*.feature',
   ],
   askOnUncoveredSearch: true,
+  cost: 'lean',
   brainstorm: { freshReview: 'auto' },
   tracker: { type: 'local', prefix: 'APP' },
   gates: {
@@ -229,10 +227,10 @@ export function setFrontmatterFields(text, fields) {
   let body = m[1];
   for (const [k, v] of Object.entries(fields)) {
     const re = new RegExp(`^${k}:.*$`, 'm');
-    if (re.test(body)) body = body.replace(re, `${k}: ${v}`);
+    if (re.test(body)) body = body.replace(re, () => `${k}: ${v}`);
     else body += `\n${k}: ${v}`;
   }
-  return text.replace(m[0], `---\n${body}\n---`);
+  return text.replace(m[0], () => `---\n${body}\n---`);
 }
 
 // Apply an Edit / MultiEdit / Write tool input to the current file text.

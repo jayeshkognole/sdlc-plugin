@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // UserPromptSubmit hook. Only a human-typed prompt reaches this hook, so it is the
 // one place (besides the human's own terminal) where a GO or an approval is recorded.
-//   GO PROJ-123            -> brainstorm/PROJ-123.md status: confirmed (+ signed .forge/go-log.jsonl entry)
+//   GO PROJ-123            -> brainstorm/PROJ-123.md status: confirmed (+ signed go_record field)
 //   GO APP-1 APP-2         -> the same for each ticket
 //   /forge:go PROJ-123     -> same, then the skill runs
 //   APPROVE SPEC|MOCKUP|SCHEMA -> spec.md <gate>_status: approved
