@@ -45,9 +45,10 @@ Profiles add optional plugin groups: `core` (always), `design`, `data`, `securit
 In the project you want to work on:
 
 ```
-/forge:init       enable Forge here (asks tracker and cost mode; creates .forge/, verify.sh, discovery.md, backlog/, deny rules)
+/forge:init       enable Forge here (asks tracker, cost mode and worktrees; creates .forge/, verify.sh, discovery.md, backlog/, deny rules)
 /forge:doctor     check git, tracker, Node, Python, Playwright, scanners, hooks (gh optional)
 /forge:forge      "what's next?" - the router reads project state and tells you
+/forge:next       which tickets to pick up: ranks the backlog and recommends the top 3
 ```
 
 ## The workflow
@@ -57,11 +58,12 @@ New app (once):   /forge:spec (full or express) -> APPROVE SPEC -> /forge:mockup
                   -> /forge:db -> APPROVE SCHEMA -> /forge:scaffold (pinned boilerplate, baseline green)
                   -> /forge:backlog (spec -> ordered vertical-slice tickets)
 
-Every ticket:     /forge:add-ticket (no key yet) -> /forge:brainstorm KEY
+Every ticket:     /forge:next (pick) or /forge:add-ticket (no key yet) -> /forge:brainstorm KEY
                   (hypothesis, Q&A, non-goals, ACs, Goldfish review) -> you type "GO KEY" (or "GO KEY1 KEY2")
-                  -> /forge:go KEY  (branch from main or --base, plan, red + signed red run, green, refactor,
+                  -> /forge:go KEY  (branch from main or --base in its own worktree, plan, red + signed red run, green, refactor,
                      your review, discovery.md entry, spec.md sync, ./verify.sh, push + tracker;
-                     lean: one commit, no PR / full: stage commits, /forge:secure, PR)
+                     lean: one commit, no PR / full: stage commits, /forge:secure, PR;
+                     worktree removed after the push)
 
 Going live:       /forge:ops (observability, backups, runbook, launch-readiness checklist)
                   -> /forge:ship (containers, config, staging -> production, rollback; cloud chosen later)
@@ -89,6 +91,16 @@ Around it:        /forge:next   /forge:watch   /forge:secure   /forge:launch   /
 
 Both modes keep every guardrail: signed GO, red before green, test protection, `./verify.sh` gates, your review before anything is final. No evidence or report files are written in either mode: only `brainstorm/KEY.md` and `discovery.md` record the work.
 
+## Worktrees
+
+With `"worktree": true` in `.forge/config.json` (the default for new projects; `--worktree on|off` at init, human-owned like `cost`), `/forge:go` never switches your main checkout:
+
+1. `forge.mjs worktree add <branch> --base <base>` checks every ticket's signed GO, fetches the base and creates `.forge/worktrees/<branch>` on a new branch from `origin/<base>`. It copies in `brainstorm/KEY.md`, `backlog/KEY.md` and any uncommitted Forge control files, and keeps `.forge/worktrees/` out of git.
+2. Claude installs dependencies there and builds the ticket inside the worktree. The guard checks paths, branch and red records against the worktree, while the allowlist and config still come from your main checkout.
+3. After the push, `forge.mjs worktree remove <branch>` deletes the worktree. It refuses (and keeps it) if the branch is unpushed or has uncommitted changes, drops the main checkout's uncommitted copies of the ticket files (now committed on the branch) and keeps the local branch.
+
+Your main checkout stays on the base branch, so you can keep working, and several tickets can be built side by side. Projects without the field keep the old behaviour (`false`).
+
 ## Forge skills, one by one
 
 Commands are namespaced by the plugin: `/forge:<skill>`. Each entry says what the skill needs and what you get back.
@@ -98,7 +110,7 @@ Commands are namespaced by the plugin: `/forge:<skill>`. Each entry says what th
 | Skill | Use it when | Expects | Gives you |
 |---|---|---|---|
 | `/forge:forge` | You are unsure what to do next, or want to start something | A git project (Forge enabled or not) | The current state (branch, each ticket's status) and the single next step, or it runs that step |
-| `/forge:init` | First time in a repo | A git repo; tracker choice (`local` default, `github`, `jira`); cost mode (`lean` default: fewer tokens, one commit, no `/forge:secure` in go, push without PR, one tracker update; `full`: the complete flow with every check, stage commits, PR and tracker updates at start and PR) | `.forge/` (config with `cost`, allowlist, decoys), `verify.sh` (runs every check + gates; human-owned), `discovery.md`, `brainstorm/`, `backlog/`, `.gitattributes` and `.gitignore` entries, and hard-deny rules merged into `.claude/settings.json`. Only creates what is missing, never overwrites |
+| `/forge:init` | First time in a repo | A git repo; tracker choice (`local` default, `github`, `jira`); cost mode (`lean` default: fewer tokens, one commit, no `/forge:secure` in go, push without PR, one tracker update; `full`: the complete flow with every check, stage commits, PR and tracker updates at start and PR); worktrees (`on` default: `/forge:go` builds in `.forge/worktrees/<branch>`) | `.forge/` (config with `cost`, allowlist, decoys), `verify.sh` (runs every check + gates; human-owned), `discovery.md`, `brainstorm/`, `backlog/`, `.gitattributes` and `.gitignore` entries, and hard-deny rules merged into `.claude/settings.json`. Only creates what is missing, never overwrites |
 | `/forge:doctor` | Before starting, or when a step fails for environmental reasons | Nothing; optional profile list | A table of check, status, detail and fix: git identity and remote, `gh` auth, Node, Python and uv, Playwright and browsers, gitleaks / semgrep / pip-audit, the signing key, agent-browser, Docker (security profile), Forge hooks and a guard self-test, vendored skills, and the tracker (Jira workspace, project and transitions via the Atlassian connector when Jira is used). Ends with the one most important fix. Installs nothing without asking |
 | `/forge:access` | A permission prompt mentions `.forge/allowed-paths`, or work needs files outside the allowed area | A path or a reason | Which paths Claude may use, a check of specific paths, or a request for you to widen the allowlist. Claude cannot edit the allowlist itself |
 
@@ -120,7 +132,7 @@ Commands are namespaced by the plugin: `/forge:<skill>`. Each entry says what th
 | `/forge:next [--mine] [--top N]` | You want to know which tickets to pick up | Open tickets in the tracker (local, GitHub or Jira; at most 200 read) | Read-only. Drops done, in-progress and blocked tickets, scores the rest (priority, what it unblocks, bug, GO / brainstorm state, acceptance criteria, age) with `next.mjs`, checks the top 10 against the code (files touched, size, overlap, conflicts with open branches) and recommends the best 3 with reasons, size, risk and the next command |
 | `/forge:brainstorm KEY [KEY...]` | You mention a ticket, bug or feature (several: one session, shared analysis, one question queue, one Goldfish review across them, then `GO KEY1 KEY2`) | A ticket key (APP-12, GH-34, PROJ-123), several keys, or a description; the codebase | `brainstorm/KEY.md`: hypothesis, analysis of the code and history, non-goals, rejected alternatives, every question and answer, decisions, a fresh-context Goldfish review (one reviewer subagent that sees only the file), Given/When/Then acceptance criteria and a test plan. Status stays `draft`. Never writes production code |
 | *(you type)* `GO KEY` or `GO KEY1 KEY2` | The brainstorm is complete and you agree | A finished `brainstorm/KEY.md` | A recorded approval: status `confirmed` with your name and time, plus a signed `go_record` field in the file's frontmatter (signed with a local key Claude cannot read). Only your typed prompt or your own terminal can do this. The agreed sections are then frozen |
-| `/forge:go KEY [KEY...]` | After GO (several tickets: `GO APP-1 APP-2` builds them together on `feature/APP-1-APP-2-...` with one red run per ticket, one review, one commit `feat(APP-1,APP-2): ...`, one verify and one push) | A confirmed brainstorm and a clean working tree (the uncommitted brainstorm files aside); optional `--base <branch>` (default `main`, or `baseBranch` in config) | `full` mode: commits per stage, `/forge:secure` and the design audit on every change, your review, PR and tracker updates at start and PR (see [Cost mode](#cost-mode-lean-or-full)). `lean` mode, stage by stage: gate check, latest base pulled, then branch `feature/KEY-...` (or `bug/KEY-...`) from it, plan, **red** tests proven failing by `forge.mjs red KEY` (signed evidence, no commit), **green** code, refactor, then your review until you reply OK. Then the `discovery.md` entry and a spec sync of `spec.md`, the whole test suite, **one commit** (`feat(KEY): ...` / `fix(KEY): ...`), `./verify.sh` (lint, types, build, tests, coverage, mutation, e2e, audit, licences, secrets, SAST; fixes are amended into the same commit), push only after verify passes (no PR: you get the compare link and a PR body), and the tracker update. Stops and asks if scope changes |
+| `/forge:go KEY [KEY...]` | After GO (several tickets: `GO APP-1 APP-2` builds them together on `feature/APP-1-APP-2-...` with one red run per ticket, one review, one commit `feat(APP-1,APP-2): ...`, one verify and one push) | A confirmed brainstorm and a clean working tree (the uncommitted brainstorm files aside); optional `--base <branch>` (default `main`, or `baseBranch` in config) | `full` mode: commits per stage, `/forge:secure` and the design audit on every change, your review, PR and tracker updates at start and PR (see [Cost mode](#cost-mode-lean-or-full)). `lean` mode, stage by stage: gate check, latest base fetched, then branch `feature/KEY-...` (or `bug/KEY-...`) from it, in its own worktree under `.forge/worktrees/` (removed after the push; see [Worktrees](#worktrees)), plan, **red** tests proven failing by `forge.mjs red KEY` (signed evidence, no commit), **green** code, refactor, then your review until you reply OK. Then the `discovery.md` entry and a spec sync of `spec.md`, the whole test suite, **one commit** (`feat(KEY): ...` / `fix(KEY): ...`), `./verify.sh` (lint, types, build, tests, coverage, mutation, e2e, audit, licences, secrets, SAST; fixes are amended into the same commit), push only after verify passes (no PR: you get the compare link and a PR body), and the tracker update. Stops and asks if scope changes |
 
 ### Always-on and release
 
@@ -205,6 +217,7 @@ Enforced by hooks that run on every tool call, not just written as instructions.
 | **Test protection** | Committed tests and snapshots cannot be edited, deleted or snapshot-updated without your approval. The same applies to committed test / coverage / mutation / lint / type-check / scanner config and the matching `package.json` scripts and `pyproject.toml` sections, and to any new `.skip`, `.only`, coverage-ignore, `@ts-ignore`, `eslint-disable`, `type: ignore` or `noqa`. New tests are fine |
 | **Git policy** | No commits or pushes on main, no merges, no `gh pr merge`. Commits on `feature/KEY-*` and `bug/KEY-*` branches must read `type(KEY): summary` |
 | **Red before green (TDD)** | On a `feature/KEY-*` or `bug/KEY-*` branch, writing production code is blocked until `forge.mjs red KEY` has signed a `red_record` field in `brainstorm/KEY.md`: the new tests ran and failed on assertions (not on syntax or import errors), before any production code changed. No commit is needed; the signed tests are locked from then on (edits need the human). Other tests, docs and config stay writable |
+| **Worktrees** | Inside `.forge/worktrees/<branch>` every rule above applies to the worktree's own paths, branch and red records; the allowlist, decoys and config are always read from the main checkout, so a worktree cannot widen access. A worktree is created only after a verified GO and removed only once its branch is pushed and clean |
 | **Append-only ledger** | `discovery.md` can only grow, and merges cleanly via `merge=union` |
 | **Concise output** | A session-start rule tells every tool and plugin to reply with only the necessary text, to save tokens |
 
@@ -235,7 +248,8 @@ Every `/forge:go` push (both cost modes) needs all of these. Thresholds, ignores
 
 | Path | Purpose |
 |---|---|
-| `.forge/config.json` | Cost mode (`lean` / `full`), gate thresholds, base branch (default `main`), tracker (`local` / `github` / `jira`, ticket prefix), verify packages and commands, security ignores (with reason and expiry), allowed licences, NFR budgets, deploy target (`undecided` until chosen), Goldfish review mode, watchdog and Jira settings |
+| `.forge/worktrees/<branch>/` | Temporary git worktree per `/forge:go` branch; git-excluded and removed after the push |
+| `.forge/config.json` | Cost mode (`lean` / `full`), worktree mode, gate thresholds, base branch (default `main`), tracker (`local` / `github` / `jira`, ticket prefix), verify packages and commands, security ignores (with reason and expiry), allowed licences, NFR budgets, deploy target (`undecided` until chosen), Goldfish review mode, watchdog and Jira settings |
 | `verify.sh` | One command that runs every test and gate; only you edit it |
 | `.forge/allowed-paths` | Paths Claude may use freely |
 | `.forge/decoys` | Honeytoken paths that are always denied |
@@ -255,16 +269,17 @@ Every `/forge:go` push (both cost modes) needs all of these. Thresholds, ignores
 ```
 .claude-plugin/marketplace.json   generated: forge + vendored plugins, grouped by profile
 plugins/forge/                    the Forge plugin
-  skills/                         17 skills (forge, init, doctor, access, spec, mockup, db, scaffold, backlog,
+  skills/                         18 skills (forge, init, doctor, access, spec, mockup, db, scaffold, backlog, next,
                                   add-ticket, brainstorm, go, watch, secure, ops, ship, launch)
   agents/                         goldfish (fresh-context brainstorm reviewer, read-only)
   hooks/                          guard (allowlist + interpreter inspection, test / config protection, red-first TDD
                                   with signed evidence, status guard, git policy), GO capture, session start
-  scripts/                        forge, verify, gates, scaffold, doctor, init-project, watch, forge-confirm
+  scripts/                        forge (incl. worktree add/remove), next, verify, gates, scaffold, doctor,
+                                  init-project, watch, forge-confirm
   templates/                      templates.json (pinned boilerplates), spec, brainstorm, ticket, discovery entry,
                                   PR body, ops readiness + runbook, deploy plan, allowlist, verify.sh, project files
 vendor/                           pinned copies of upstream skills (vendor.json + vendor.lock.json)
-scripts/                          install, sync-vendor, build-marketplace, validate
+scripts/                          install, sync-vendor, build-marketplace, validate, build-docs.py (docs/*.pdf)
 tests/                            node:test suite for hooks and scripts
 docs/                             the original plan, the technical guide and the plugin table (PDFs)
 ```
