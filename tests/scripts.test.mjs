@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseDiffAddedLines, parseLcov, changedLineCoverage, strykerScore, mutmutScore } from '../plugins/forge/scripts/gates.mjs';
 import { buildMarketplace } from '../scripts/build-marketplace.mjs';
+import { rank } from '../plugins/forge/scripts/next.mjs';
 import { makeProject, write, sh, PLUGIN_ROOT, REPO_ROOT, brainstorm, runHook } from './helpers.mjs';
 
 const DIFF = `diff --git a/src/a.ts b/src/a.ts
@@ -174,4 +175,40 @@ test('goldfish reviewer: single read-only agent; brainstorm template has EGM sec
   assert.ok(fs.readFileSync(path.join(PLUGIN_ROOT, 'templates/spec.md'), 'utf8').includes('## 14. Change log'), 'spec change log');
   const cfg = JSON.parse(fs.readFileSync(path.join(PLUGIN_ROOT, 'templates/project/config.json'), 'utf8'));
   assert.equal(cfg.brainstorm.freshReview, 'auto');
+});
+
+test('next: ranks by priority and unblocking, skips done / active / blocked / in-flight, bounded', () => {
+  const t = (key, extra = {}) => ({ key, title: key, type: 'feature', status: 'todo', priority: 'P2', depends_on: '', ...extra });
+  const tickets = [
+    t('APP-1', { priority: 'P1' }),
+    t('APP-2', { priority: 'P3' }),
+    t('APP-3', { priority: 'P3', depends_on: 'APP-2' }),
+    t('APP-4', { priority: 'P3', depends_on: 'APP-2' }),
+    t('APP-5', { priority: 'P0', status: 'done' }),
+    t('APP-6', { priority: 'P0', status: 'In Progress' }),
+    t('APP-7', { priority: 'P0' }),
+    t('APP-8', { priority: 'P2', type: 'bug', hasAC: true }),
+    t('APP-9', { priority: 'P1', depends_on: 'APP-5' }),
+  ];
+  const r = rank(tickets, { inFlight: new Set(['APP-7']) });
+  assert.deepEqual(r.top.map((x) => x.key), ['APP-1', 'APP-9', 'APP-8']);
+  assert.ok(r.candidates.find((x) => x.key === 'APP-2').reasons.some((s) => /unblocks 2/.test(s)));
+  const why = Object.fromEntries(r.skipped.map((s) => [s.key, s.why]));
+  assert.match(why['APP-3'], /blocked by APP-2/);
+  assert.match(why['APP-6'], /in progress/);
+  assert.match(why['APP-7'], /in progress/);
+  assert.ok(!r.candidates.some((x) => x.key === 'APP-5'), 'done tickets are not ranked');
+  assert.equal(rank(Array.from({ length: 250 }, (_, i) => t(`APP-${i + 1}`))).truncated, true);
+});
+
+test('next CLI: reads the local backlog and skips tickets with a branch', () => {
+  const dir = makeProject();
+  const cli = (...a) => sh(dir, 'node', [path.join(PLUGIN_ROOT, 'scripts/forge.mjs'), ...a, '--project', dir], { allowFail: true });
+  cli('ticket', 'new', '--title', 'Low thing', '--priority', 'P3');
+  cli('ticket', 'new', '--title', 'Urgent thing', '--priority', 'P0');
+  cli('ticket', 'new', '--title', 'Being built', '--priority', 'P0');
+  sh(dir, 'git', ['branch', 'feature/APP-3-being-built']);
+  const r = JSON.parse(sh(dir, 'node', [path.join(PLUGIN_ROOT, 'scripts/next.mjs'), '--project', dir]).stdout);
+  assert.deepEqual(r.top.map((x) => x.key), ['APP-2', 'APP-1']);
+  assert.deepEqual(r.skipped, [{ key: 'APP-3', why: 'already in progress' }]);
 });

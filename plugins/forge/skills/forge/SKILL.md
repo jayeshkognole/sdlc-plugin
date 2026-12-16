@@ -23,6 +23,7 @@ Forge = spec -> mockup -> schema -> scaffold (pinned boilerplate) -> backlog -> 
 | any `unverified` approval in status | ask the human to type the APPROVE line again (a hand-edited approval does not count) |
 | schema approved, no code | `/forge:scaffold` |
 | code present, spec approved, empty backlog | `/forge:backlog` |
+| backlog has open tickets, none `draft` / `confirmed`, or user asks which ticket to pick | `/forge:next` (ranks the backlog, recommends the top 3) |
 | user describes a bug / feature with no ticket key | `/forge:add-ticket` |
 | user names a ticket key (APP-12, GH-34, PROJ-123) | `/forge:brainstorm KEY` |
 | a ticket is `draft` | continue brainstorm Q&A; remind: human types `GO KEY` |
