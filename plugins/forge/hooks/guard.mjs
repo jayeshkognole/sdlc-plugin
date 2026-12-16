@@ -4,12 +4,25 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readStdinJson, projectDirFrom, forgeEnabled, loadPolicy, loadConfig, currentBranch, combine, emitPreToolUse, ask } from './core/common.mjs';
+import { readStdinJson, projectDirFrom, forgeEnabled, loadPolicy, loadConfig, currentBranch, combine, emitPreToolUse, ask, worktreeOf, toolFilePath } from './core/common.mjs';
 import { checkPathAllowlist } from './core/path-allowlist.mjs';
 import { checkTestProtection } from './core/test-protection.mjs';
 import { checkStatusGuard } from './core/status-guard.mjs';
 import { checkRedFirst } from './core/red-first.mjs';
 import { checkGitGuard } from './core/git-guard.mjs';
+
+const WT_REF = /(?:^|[\s'"=:])((?:[^\s'"=:;&|()]*\/)?\.forge\/worktrees\/[^/\s'";&|()]+)/g;
+
+function activeWorktree(projectDir, cwd, toolName, input) {
+  const candidates = [toolFilePath(toolName, input), input.path];
+  if (toolName === 'Bash') for (const m of String(input.command ?? '').matchAll(WT_REF)) candidates.push(m[1]);
+  candidates.push(cwd);
+  for (const c of candidates.filter(Boolean)) {
+    const wt = worktreeOf(projectDir, path.resolve(cwd, c));
+    if (wt) return wt;
+  }
+  return null;
+}
 
 export function evaluate(input) {
   const projectDir = projectDirFrom(input);
@@ -22,7 +35,10 @@ export function evaluate(input) {
   };
   const toolName = input.tool_name;
   const toolInput = input.tool_input ?? {};
-  ctx.branch = currentBranch(projectDir);
+  // inside a /forge:go worktree, paths, branch and red records are the worktree's
+  const wt = activeWorktree(projectDir, ctx.cwd, toolName, toolInput);
+  if (wt) ctx.projectDir = wt;
+  ctx.branch = currentBranch(ctx.projectDir);
   return combine([
     checkPathAllowlist(toolName, toolInput, ctx),
     checkTestProtection(toolName, toolInput, ctx),

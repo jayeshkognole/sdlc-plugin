@@ -1,6 +1,7 @@
 {
   "baseBranch": "main",
   "cost": "lean",
+  "worktree": true,
   "tracker": { "type": "local", "prefix": "APP" },
   "gates": {
     "changedLineCoverage": 90,

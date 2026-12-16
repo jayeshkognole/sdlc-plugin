@@ -8,11 +8,13 @@
 //   forge.mjs red KEY                     run the unit tests, require a real failure, sign red_record in brainstorm/KEY.md
 //   forge.mjs ticket new --title "..." [--type feature|bug|chore] [--feature F-01] [--priority P1] [--depends APP-1,APP-2]
 //   forge.mjs ticket list | ticket set KEY <todo|in-progress|review|done>      local tracker (backlog/)
+//   forge.mjs worktree add <branch> [--base main]   new worktree in .forge/worktrees/ (GO required), ticket + control files copied in
+//   forge.mjs worktree remove <branch>    after the push: drop the worktree (refuses if unpushed or dirty)
 //   forge.mjs readiness                   unchecked required items in ops/readiness.md (exit 1 if any)
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { forgeEnabled, loadPolicy, loadConfig, readText, parseFrontmatter, currentBranch, git, HARD_DENY, WRITE_DENY } from '../hooks/core/common.mjs';
+import { forgeEnabled, loadPolicy, loadConfig, readText, parseFrontmatter, currentBranch, git, HARD_DENY, WRITE_DENY, WORKTREES_DIR } from '../hooks/core/common.mjs';
 import { verifyGo, verifyApproval, KEY_RE } from '../hooks/core/confirm.mjs';
 import { keysFromBranch } from '../hooks/core/git-guard.mjs';
 import { workingTestFiles, workingProductionFiles, lockedByRed, writeRedEvidence, loadErrorIn, redFile } from '../hooks/core/red.mjs';
@@ -25,7 +27,7 @@ const args = process.argv.slice(2);
 const pi = args.indexOf('--project');
 const projectDir = path.resolve(pi >= 0 ? args[pi + 1] : process.env.CLAUDE_PROJECT_DIR || process.cwd());
 const json = args.includes('--json');
-const VALUE_FLAGS = ['--project', '--type', '--title', '--feature', '--priority', '--depends'];
+const VALUE_FLAGS = ['--project', '--base', '--type', '--title', '--feature', '--priority', '--depends'];
 const positional = args.filter((a, i) => !a.startsWith('--') && !VALUE_FLAGS.includes(args[i - 1]));
 const [cmd, ...rest] = positional;
 const opt = (n) => {
@@ -212,6 +214,81 @@ async function red(key) {
   return { ok: true, evidence: redFile(key), testFiles: Object.keys(testFiles), next: 'write the production code (no commit yet; these tests are now locked)', outputTail: r.unitOutput.split('\n').slice(-15).join('\n') };
 }
 
+// ---- worktrees: /forge:go builds each branch in .forge/worktrees/<branch>, removed after the push ----
+const wtPath = (branch) => path.join(projectDir, WORKTREES_DIR, branch.replace(/[^A-Za-z0-9._-]/g, '-'));
+// uncommitted human-owned files a new worktree needs (only copied when the branch lacks them)
+const CONTROL = ['.forge/allowed-paths', '.forge/decoys', '.forge/config.json', 'verify.sh', '.forge/verify'];
+const ticketFiles = (keys) => keys.flatMap((k) => [`brainstorm/${k}.md`, `backlog/${k}.md`]);
+
+function excludeWorktrees() {
+  const gd = git(projectDir, ['rev-parse', '--git-common-dir']);
+  if (!gd.ok) return;
+  const f = path.resolve(projectDir, gd.out, 'info', 'exclude');
+  const cur = readText(f) ?? '';
+  if (cur.split(/\r?\n/).includes(`/${WORKTREES_DIR}/`)) return;
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  fs.appendFileSync(f, `${cur && !cur.endsWith('\n') ? '\n' : ''}/${WORKTREES_DIR}/\n`);
+}
+
+function worktreeAdd(branch) {
+  const keys = keysFromBranch(branch ?? '');
+  if (!keys.length) throw new Error('usage: forge.mjs worktree add feature/KEY-short-name [--base main]');
+  for (const k of keys) {
+    const v = verifyGo(projectDir, k);
+    if (!v.ok) return { ok: false, reason: `${k}: no verified human GO (${v.reason ?? 'unconfirmed'})` };
+  }
+  const dir = wtPath(branch);
+  if (fs.existsSync(dir)) return { ok: true, worktree: dir, branch, reused: true };
+  const base = opt('--base') ?? loadConfig(projectDir).baseBranch ?? 'main';
+  const hasOrigin = git(projectDir, ['remote', 'get-url', 'origin']).ok;
+  if (hasOrigin) {
+    const f = git(projectDir, ['fetch', 'origin', base]);
+    if (!f.ok) return { ok: false, reason: `git fetch origin ${base} failed: ${f.err}` };
+  }
+  const start = hasOrigin && git(projectDir, ['rev-parse', '--verify', `origin/${base}`]).ok ? `origin/${base}` : base;
+  excludeWorktrees();
+  const exists = git(projectDir, ['rev-parse', '--verify', `refs/heads/${branch}`]).ok;
+  const r = git(projectDir, exists ? ['worktree', 'add', dir, branch] : ['worktree', 'add', '--no-track', '-b', branch, dir, start]);
+  if (!r.ok) return { ok: false, reason: `git worktree add failed: ${r.err}` };
+  const copied = [];
+  for (const rel of [...ticketFiles(keys), ...CONTROL]) {
+    const src = path.join(projectDir, rel);
+    const dst = path.join(dir, rel);
+    const ticket = rel.startsWith('brainstorm/') || rel.startsWith('backlog/');
+    if (!fs.existsSync(src) || (!ticket && fs.existsSync(dst))) continue; // ticket files: the main checkout's copy is newest
+    fs.mkdirSync(path.dirname(dst), { recursive: true });
+    fs.cpSync(src, dst, { recursive: true });
+    copied.push(rel);
+  }
+  return { ok: true, worktree: dir, branch, base: start, copied, next: `cd into the worktree and install dependencies there (e.g. npm ci / uv sync); run forge.mjs and verify.sh with --project ${dir}` };
+}
+
+function worktreeRemove(branch) {
+  const keys = keysFromBranch(branch ?? '');
+  if (!keys.length) throw new Error('usage: forge.mjs worktree remove feature/KEY-short-name');
+  const dir = wtPath(branch);
+  if (!fs.existsSync(dir)) return { ok: true, removed: false, reason: 'no worktree for this branch' };
+  const head = git(dir, ['rev-parse', 'HEAD']).out;
+  const up = git(dir, ['rev-parse', '--verify', '@{u}']);
+  const remote = up.ok ? up : git(dir, ['rev-parse', '--verify', `origin/${branch}`]);
+  if (!remote.ok || remote.out !== head) return { ok: false, reason: 'the branch is not pushed (or the remote is behind): push first, the worktree is kept' };
+  const ignore = new Set([...ticketFiles(keys), ...CONTROL]);
+  const dirty = git(dir, ['status', '--porcelain', '--untracked-files=all']).out.split('\n').filter(Boolean).map((l) => l.slice(3)).filter((f) => ![...ignore].some((i) => f === i || f.startsWith(`${i}/`)));
+  if (dirty.length) return { ok: false, reason: `uncommitted changes in the worktree (${dirty.slice(0, 3).join(', ')}): commit or discard them, the worktree is kept` };
+  // the ticket files are now committed on the branch: drop the main checkout's uncommitted copies so the merge pulls in cleanly
+  const cleaned = [];
+  for (const rel of ticketFiles(keys)) {
+    if (!git(dir, ['cat-file', '-e', `HEAD:${rel}`]).ok || !fs.existsSync(path.join(projectDir, rel))) continue;
+    if (git(projectDir, ['cat-file', '-e', `HEAD:${rel}`]).ok) git(projectDir, ['restore', '--staged', '--worktree', '--', rel]);
+    else fs.rmSync(path.join(projectDir, rel));
+    cleaned.push(rel);
+  }
+  const r = git(projectDir, ['worktree', 'remove', '--force', dir]);
+  if (!r.ok) return { ok: false, reason: `git worktree remove failed: ${r.err}` };
+  git(projectDir, ['worktree', 'prune']);
+  return { ok: true, removed: true, worktree: dir, branch, cleaned, note: 'the local branch is kept; delete it after the merge' };
+}
+
 function readiness() {
   const f = path.join(projectDir, 'ops/readiness.md');
   const text = readText(f);
@@ -252,8 +329,14 @@ try {
       out = readiness();
       code = out.ok ? 0 : 1;
       break;
+    case 'worktree':
+      if (rest[0] === 'add') out = worktreeAdd(rest[1]);
+      else if (rest[0] === 'remove') out = worktreeRemove(rest[1]);
+      else throw new Error('usage: forge.mjs worktree add|remove <branch> [--base main]');
+      code = out.ok ? 0 : 1;
+      break;
     default:
-      out = 'usage: forge.mjs status|gate KEY [KEY...]|access [check <path>...]|new-brainstorm KEY|discovery-entry KEY|red KEY|ticket new|list|set|readiness [--project dir] [--json]';
+      out = 'usage: forge.mjs status|gate KEY [KEY...]|access [check <path>...]|new-brainstorm KEY|discovery-entry KEY|red KEY|ticket new|list|set|readiness|worktree add|remove <branch> [--project dir] [--json]';
       code = 2;
   }
 } catch (e) {

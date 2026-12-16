@@ -65,6 +65,7 @@ export const DEFAULT_CONFIG = {
   ],
   askOnUncoveredSearch: true,
   cost: 'lean',
+  worktree: false,
   brainstorm: { freshReview: 'auto' },
   tracker: { type: 'local', prefix: 'APP' },
   gates: {
@@ -95,6 +96,20 @@ export const DEFAULT_CONFIG = {
 
 export function projectDirFrom(input) {
   return path.resolve(process.env.CLAUDE_PROJECT_DIR || input?.cwd || process.cwd());
+}
+
+// /forge:go builds each branch in its own git worktree here (forge.mjs worktree add/remove).
+export const WORKTREES_DIR = '.forge/worktrees';
+
+// The worktree root that contains abs, or null. Guards check paths against it,
+// while policy and config still come from the main checkout (human-owned).
+export function worktreeOf(projectDir, abs) {
+  if (!abs) return null;
+  const base = path.join(realish(path.resolve(projectDir)), WORKTREES_DIR) + path.sep;
+  const real = realish(path.resolve(abs));
+  if (!real.startsWith(base)) return null;
+  const name = real.slice(base.length).split(path.sep)[0];
+  return name ? base + name : null;
 }
 
 export function forgeEnabled(projectDir) {
