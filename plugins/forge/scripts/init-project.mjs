@@ -67,6 +67,12 @@ if (!['lean', 'full'].includes(cost)) {
   process.exit(2);
 }
 config.cost = cost;
+const worktree = opt('--worktree', 'on');
+if (!['on', 'off'].includes(worktree)) {
+  console.error(`--worktree must be on or off (got ${worktree})`);
+  process.exit(2);
+}
+config.worktree = worktree === 'on';
 if (prefix && !/^[A-Z][A-Z0-9_]+$/.test(prefix.toUpperCase())) {
   console.error('--prefix must be 2+ letters/digits starting with a letter, e.g. APP');
   process.exit(2);
@@ -117,7 +123,7 @@ create('backlog/.gitkeep', '');
 
 // 3. Git plumbing
 appendLines('.gitattributes', tpl('gitattributes').trim().split('\n'), '# forge: append-only ledgers merge cleanly');
-appendLines('.gitignore', ['.forge/watch/', '.forge/reports/', 'test-results/', 'playwright-report/', 'reports/', 'coverage/', 'mutants/', '.stryker-tmp/'], '# forge');
+appendLines('.gitignore', ['.forge/watch/', '.forge/reports/', '.forge/worktrees/', 'test-results/', 'playwright-report/', 'reports/', 'coverage/', 'mutants/', '.stryker-tmp/'], '# forge');
 
 // 4. Claude Code hard-deny rules (merged into project settings)
 const settingsFile = path.join(projectDir, '.claude', 'settings.json');

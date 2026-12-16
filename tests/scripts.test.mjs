@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseDiffAddedLines, parseLcov, changedLineCoverage, strykerScore, mutmutScore } from '../plugins/forge/scripts/gates.mjs';
 import { buildMarketplace } from '../scripts/build-marketplace.mjs';
-import { makeProject, write, sh, PLUGIN_ROOT, REPO_ROOT, brainstorm, runHook } from './helpers.mjs';
+import { makeProject, write, sh, PLUGIN_ROOT, REPO_ROOT, brainstorm, runHook, decisionOf } from './helpers.mjs';
 
 const DIFF = `diff --git a/src/a.ts b/src/a.ts
 --- a/src/a.ts
@@ -174,4 +174,49 @@ test('goldfish reviewer: single read-only agent; brainstorm template has EGM sec
   assert.ok(fs.readFileSync(path.join(PLUGIN_ROOT, 'templates/spec.md'), 'utf8').includes('## 14. Change log'), 'spec change log');
   const cfg = JSON.parse(fs.readFileSync(path.join(PLUGIN_ROOT, 'templates/project/config.json'), 'utf8'));
   assert.equal(cfg.brainstorm.freshReview, 'auto');
+});
+
+test('worktree: add needs GO, guards check the worktree, remove needs a push and cleans the main checkout', () => {
+  const dir = makeProject();
+  const remote = fs.realpathSync(fs.mkdtempSync(path.join(path.dirname(dir), 'forge-remote-')));
+  sh(remote, 'git', ['init', '-q', '--bare']);
+  sh(dir, 'git', ['remote', 'add', 'origin', remote]);
+  sh(dir, 'git', ['push', '-q', 'origin', 'master']);
+  const cli = (...a) => sh(dir, 'node', [path.join(PLUGIN_ROOT, 'scripts/forge.mjs'), ...a, '--project', dir], { allowFail: true });
+  const branch = 'feature/PROJ-7-export-csv';
+  write(dir, 'brainstorm/PROJ-7.md', brainstorm('PROJ-7'));
+  assert.equal(cli('worktree', 'add', branch, '--base', 'master').status, 1, 'no GO, no worktree');
+  runHook('go-capture.mjs', { cwd: dir, prompt: 'GO PROJ-7' });
+  const add = JSON.parse(cli('worktree', 'add', branch, '--base', 'master', '--json').stdout);
+  assert.equal(add.ok, true);
+  const wt = add.worktree;
+  assert.ok(wt.startsWith(path.join(dir, '.forge/worktrees/')));
+  assert.ok(fs.existsSync(path.join(wt, 'brainstorm/PROJ-7.md')), 'brainstorm copied in');
+  assert.equal(sh(dir, 'git', ['status', '--porcelain']).stdout.includes('.forge/worktrees'), false, 'worktrees are git-excluded');
+
+  // guards resolve paths, branch and red records against the worktree
+  const pre = (tool_name, tool_input, cwd = dir) => decisionOf(runHook('guard.mjs', { cwd, tool_name, tool_input }, { CLAUDE_PROJECT_DIR: dir }));
+  assert.equal(pre('Write', { file_path: path.join(wt, 'tests/x.test.ts'), content: 'x' }), 'allow');
+  assert.equal(pre('Write', { file_path: path.join(wt, 'src/x.ts'), content: 'x' }), 'deny', 'TDD: no red run in the worktree yet');
+  assert.equal(pre('Bash', { command: `echo x > ${path.join(wt, 'src/y.ts')}` }), 'deny');
+  assert.equal(pre('Bash', { command: 'echo x > src/y.ts' }, wt), 'deny', 'cwd inside the worktree');
+  assert.equal(pre('Read', { file_path: path.join(wt, '.env') }), 'deny');
+  assert.equal(pre('Edit', { file_path: path.join(wt, '.forge/allowed-paths'), old_string: 'a', new_string: 'b' }), 'deny');
+  assert.equal(pre('Read', { file_path: path.join(wt, 'private/notes.txt') }), 'ask');
+  assert.equal(pre('Read', { file_path: path.join(wt, 'src/app.ts') }), 'allow');
+  assert.equal(pre('Bash', { command: 'git commit -m "feat(PROJ-7): export"' }, wt), 'allow', 'commit runs on the worktree branch');
+  assert.equal(pre('Bash', { command: 'git commit -m "feat(PROJ-7): export"' }, dir), 'deny', 'main checkout stays on master');
+
+  assert.equal(cli('worktree', 'remove', branch).status, 1, 'unpushed: kept');
+  write(wt, 'tests/x.test.ts', 'test("x", () => {});\n');
+  sh(wt, 'git', ['add', '-A']);
+  sh(wt, 'git', ['commit', '-q', '-m', 'feat(PROJ-7): export']);
+  assert.equal(cli('worktree', 'remove', branch).status, 1, 'committed but not pushed: kept');
+  sh(wt, 'git', ['push', '-q', '-u', 'origin', branch]);
+  const rm = JSON.parse(cli('worktree', 'remove', branch, '--json').stdout);
+  assert.equal(rm.removed, true);
+  assert.equal(fs.existsSync(wt), false);
+  assert.deepEqual(rm.cleaned, ['brainstorm/PROJ-7.md']);
+  assert.equal(sh(dir, 'git', ['status', '--porcelain']).stdout.trim(), '', 'main checkout clean');
+  assert.equal(sh(dir, 'git', ['rev-parse', '--abbrev-ref', 'HEAD']).stdout.trim(), 'master');
 });

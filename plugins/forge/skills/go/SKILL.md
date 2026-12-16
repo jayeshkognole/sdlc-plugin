@@ -1,6 +1,6 @@
 ---
 name: go
-description: Build one ticket, or several together on one branch with one commit (local backlog, GitHub issue or Jira), after the human GO - gate check, pull the base branch, feature/KEY or bug/KEY branch, plan, red tests first (signed red run), minimum code to green, refactor, human review until OK, discovery.md entry and spec.md sync, full test run, ONE commit, ./verify.sh (lint, types, build, coverage, mutation, e2e + axe, dependency audit, licences, secrets, SAST), push (no PR), tracker update. With `cost: full` in .forge/config.json: the complete flow instead (stage commits, /forge:secure, design audit, PR, tracker at start and PR). Use when the human types "GO KEY" / "GO KEY1 KEY2" or "/forge:go KEY [KEY...]", or a ticket's brainstorm is confirmed.
+description: Build one ticket, or several together on one branch with one commit (local backlog, GitHub issue or Jira), after the human GO - gate check, pull the base branch, feature/KEY or bug/KEY branch (in its own git worktree, removed after the push, when `worktree: true`), plan, red tests first (signed red run), minimum code to green, refactor, human review until OK, discovery.md entry and spec.md sync, full test run, ONE commit, ./verify.sh (lint, types, build, coverage, mutation, e2e + axe, dependency audit, licences, secrets, SAST), push (no PR), tracker update. With `cost: full` in .forge/config.json: the complete flow instead (stage commits, /forge:secure, design audit, PR, tracker at start and PR). Use when the human types "GO KEY" / "GO KEY1 KEY2" or "/forge:go KEY [KEY...]", or a ticket's brainstorm is confirmed.
 ---
 
 # Forge go KEY [KEY...]
@@ -33,7 +33,12 @@ Build them together on one branch, with one review, one test run, one commit, on
 ## Stage 1 - Branch
 - `git status --porcelain` may list only `brainstorm/KEY.md` and `backlog/KEY.md` (the uncommitted brainstorm); anything else -> STOP and ask.
 - Base: `--base <branch>` or the branch the user named, else `baseBranch` in `.forge/config.json` (default `main`). Local tracker: `forge.mjs ticket set KEY in-progress`.
-- `git fetch origin && git switch <base> && git pull --ff-only` (no fast-forward -> STOP and ask). Then `git switch -c <type>/KEY-<2-3-word-kebab>`: `bug` for bugs, `feature` for features/chores (from the ticket type, else ask). E.g. `feature/PROJ-123-export-invoices-csv`. The uncommitted brainstorm files move with you; do not commit them.
+- Branch name `<type>/KEY-<2-3-word-kebab>`: `bug` for bugs, `feature` for features/chores (from the ticket type, else ask). E.g. `feature/PROJ-123-export-invoices-csv`.
+- `worktree: true` in `.forge/config.json` (default for new projects):
+  - `node "$FORGE/scripts/forge.mjs" worktree add <branch> --base <base>`. It fetches the base, creates `.forge/worktrees/<branch>` on a new branch from `origin/<base>`, and copies in brainstorm/KEY.md, backlog/KEY.md and any uncommitted Forge control files. Exit 1 -> STOP and show the reason.
+  - `cd` into the worktree it prints and stay there for every later stage. Install dependencies there (the project's own command: `npm ci`, `pnpm i --frozen-lockfile`, `uv sync`, ...). Pass `--project <worktree>` to every `forge.mjs` call and run `./verify.sh` from the worktree. Never edit files of the main checkout while building.
+- `worktree: false`: `git fetch origin && git switch <base> && git pull --ff-only` (no fast-forward -> STOP and ask), then `git switch -c <branch>`. The uncommitted brainstorm files move with you.
+- Either way, do not commit the brainstorm files yet.
 
 ## Stage 2 - Plan
 Write `## Plan` in brainstorm/KEY.md as one table, no code or snippets (code is written in Red/Green):
@@ -74,7 +79,8 @@ Names, duplication, structure; suite green after each step. No commit.
 5. Remote tracker (`tracker.type`), this ticket only (local was done in Stage 7):
    - github: `gh issue comment <n> --body "Branch: <url>"`.
    - jira: `addCommentToJiraIssue` with the branch link; move to `jira.reviewTransition` (`getTransitionsForJiraIssue` -> `transitionJiraIssue`).
-6. After the human merges: append a discovery update block, `status: merged` (local tracker: `forge.mjs ticket set KEY done`); these go in with the next ticket's commit.
+6. Worktree mode, after the push: `cd` back to the main checkout, then `node "$FORGE/scripts/forge.mjs" worktree remove <branch>`. It refuses (and keeps the worktree) if the branch is unpushed or has uncommitted changes; it drops the main checkout's uncommitted copies of this ticket's brainstorm/backlog files (now committed on the branch) and keeps the local branch. Review fixes later: `worktree add <branch>` again reuses the pushed branch.
+7. After the human merges: append a discovery update block, `status: merged` (local tracker: `forge.mjs ticket set KEY done`); these go in with the next ticket's commit.
 
 ### Verify gates (step 3)
 - No `/forge:secure` here (human-triggered). verify.sh runs the scanners and reads any existing findings file in `reports/security/`.

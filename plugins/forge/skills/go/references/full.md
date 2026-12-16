@@ -50,6 +50,7 @@ Names, duplication, structure; suite green after each step. Commit `refactor(KEY
   - Otherwise: give the compare link (`https://github.com/<owner>/<repo>/compare/<base>...<branch>?expand=1`) and print the title and body in the chat to paste.
   - Set `pr:` in brainstorm/KEY.md frontmatter once known; commit `docs(KEY): pr link`, push.
 - Tracker, at PR: local `forge.mjs ticket set KEY review` + PR link under `## Notes`; github `gh issue comment <n> --body "PR: <url>"` (and `Closes #<n>` in the body); jira comment the PR link and move to `jira.reviewTransition`.
+- Worktree mode: once the PR is open and the `pr:` commit is pushed, `cd` back to the main checkout and run `forge.mjs worktree remove <branch>` (as SKILL.md Stage 8 step 6).
 - After merge: append a discovery update block, `status: merged` (local: `forge.mjs ticket set KEY done`; jira: `jira.doneTransition`).
 
 ## Never
