@@ -2,6 +2,8 @@
 
 Accuracy first; token cost is accepted. Stages replace those in SKILL.md. Still applies from SKILL.md: the scale rule, Stage 0 (gate, doctor, what GO covers), "Several tickets at once" (except the commit rule), the Verify gates rules, Spec sync and Scope change. No evidence or report files are created: the red run is signed into brainstorm/KEY.md (`red_record`), gates and outputs go into `## Test evidence`.
 
+Models: the "Models" rule in SKILL.md applies unchanged (`test` -> Stage 3 and test fixes, `implement` -> Stages 4-5).
+
 Commits: one per stage, each `type(KEY): ...` (several tickets: scope `APP-1,APP-2`). Never on a failing suite (except `test(KEY): red`).
 
 ## Stage 1 - Branch

@@ -66,6 +66,7 @@ export const DEFAULT_CONFIG = {
   askOnUncoveredSearch: true,
   cost: 'lean',
   worktree: false,
+  models: { brainstorm: 'inherit', implement: 'inherit', test: 'inherit' },
   brainstorm: { freshReview: 'auto' },
   tracker: { type: 'local', prefix: 'APP' },
   gates: {

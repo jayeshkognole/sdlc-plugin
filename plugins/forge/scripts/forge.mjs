@@ -70,6 +70,7 @@ function status() {
     tickets,
     backlog: listTickets().filter((t) => t.status !== 'done').slice(0, 20),
     cost: costMode(loadConfig(projectDir)),
+    models: modelsOf(loadConfig(projectDir)),
     watchdog: readText(path.join(projectDir, '.forge/watch/state.json')) ? JSON.parse(readText(path.join(projectDir, '.forge/watch/state.json'))) : null,
   };
   s.suggestion = suggest(s);
@@ -100,13 +101,21 @@ function suggest(s) {
 // lean (default): fewer tokens, one commit, no /forge:secure in go. full: accuracy first, every check.
 const costMode = (cfg) => (cfg.cost === 'full' ? 'full' : 'lean');
 
+// Model per stage (both cost modes): brainstorm | implement | test -> inherit | opus | sonnet | haiku | fable.
+// Anything else falls back to inherit (the session's model).
+const MODEL_NAMES = ['inherit', 'opus', 'sonnet', 'haiku', 'fable'];
+const modelsOf = (cfg) =>
+  Object.fromEntries(['brainstorm', 'implement', 'test'].map((k) => [k, MODEL_NAMES.includes(cfg.models?.[k]) ? cfg.models[k] : 'inherit']));
+
 function gate(keys) {
   if (!keys.length || !keys.every((k) => KEY_RE.test(k))) return { ok: false, reason: 'usage: forge.mjs gate PROJ-123 [PROJ-124 ...]' };
-  const cost = costMode(loadConfig(projectDir));
-  if (keys.length === 1) return { ...gateOne(keys[0]), cost };
+  const cfg = loadConfig(projectDir);
+  const cost = costMode(cfg);
+  const models = modelsOf(cfg);
+  if (keys.length === 1) return { ...gateOne(keys[0]), cost, models };
   const results = keys.map((k) => ({ key: k, ...gateOne(k) }));
   const failed = results.filter((r) => !r.ok);
-  return failed.length ? { ok: false, reason: failed.map((r) => `${r.key}: ${r.reason}`).join(' | '), results, cost } : { ok: true, results, cost };
+  return failed.length ? { ok: false, reason: failed.map((r) => `${r.key}: ${r.reason}`).join(' | '), results, cost, models } : { ok: true, results, cost, models };
 }
 
 function gateOne(key) {

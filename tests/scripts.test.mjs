@@ -108,6 +108,22 @@ test('cost mode: init sets lean by default or full on request; gate reports it; 
   assert.equal(sh(bad, 'node', [path.join(PLUGIN_ROOT, 'scripts/init-project.mjs'), '--project', bad, '--quiet', '--cost', 'cheap'], { allowFail: true }).status, 2);
 });
 
+test('models per stage: default inherit, init flags set them, gate reports them, bad value rejected', () => {
+  const init = (dir, ...a) => sh(dir, 'node', [path.join(PLUGIN_ROOT, 'scripts/init-project.mjs'), '--project', dir, '--quiet', ...a], { allowFail: true });
+  const cli = (dir, ...a) => sh(dir, 'node', [path.join(PLUGIN_ROOT, 'scripts/forge.mjs'), ...a, '--project', dir], { allowFail: true });
+  const d = makeProject();
+  assert.deepEqual(JSON.parse(cli(d, 'status', '--json').stdout).models, { brainstorm: 'inherit', implement: 'inherit', test: 'inherit' });
+
+  const m = makeProject({ init: false });
+  init(m, '--model-brainstorm', 'opus', '--model-implement', 'sonnet', '--model-test', 'haiku');
+  write(m, 'brainstorm/PROJ-6.md', brainstorm('PROJ-6'));
+  runHook('go-capture.mjs', { cwd: m, prompt: 'GO PROJ-6' });
+  assert.deepEqual(JSON.parse(cli(m, 'gate', 'PROJ-6', '--json').stdout).models, { brainstorm: 'opus', implement: 'sonnet', test: 'haiku' });
+
+  const bad = makeProject({ init: false });
+  assert.equal(init(bad, '--model-test', 'gpt').status, 2);
+});
+
 test('APPROVE prompts update spec.md', () => {
   const dir = makeProject();
   fs.copyFileSync(path.join(PLUGIN_ROOT, 'templates/spec.md'), path.join(dir, 'spec.md'));

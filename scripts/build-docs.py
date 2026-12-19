@@ -90,6 +90,7 @@ def guide():
         ['Ticket trackers', 'Local files (default), GitHub Issues, Jira (Atlassian MCP)'],
         ['Cost modes', 'lean (default, fewer tokens) / full (accuracy first)'],
         ['Worktrees', 'on (default): /forge:go builds each branch in .forge/worktrees/&lt;branch&gt; and removes it after the push'],
+        ['Models per stage', 'models.brainstorm / implement / test = inherit (default) | opus | sonnet | haiku | fable, in both cost modes'],
         ['Quality gates', 'lint, types, build, 100% tests, 90% changed-line coverage, 70% mutation, e2e + axe, SAST, secrets, audit, licences'],
         ['Runtime', 'Node 22.20+, no npm dependencies, node:test suite'],
     ], [0.3 * W, 0.7 * W]))
@@ -247,6 +248,14 @@ def guide():
         '/forge:brainstorm reads cost and, in full, loads <font face="Courier">skills/brainstorm/references/full.md</font>. Lean never loads those files, so their tokens are never spent.',
         '<font face="Courier">forge.mjs status</font> reports cost so the router knows the mode.',
     ])
+    s.append(P('Models per stage (both modes)', H2))
+    s.append(P('<font face="Courier">models.brainstorm / implement / test</font> in .forge/config.json (human-owned; init flags <font face="Courier">--model-brainstorm|--model-implement|--model-test</font>) take inherit (default, the session model), opus, sonnet, haiku or fable. Anything else counts as inherit.'))
+    s += bullets([
+        '<b>test:</b> /forge:go runs Stage 3 (red tests) and test fixes in a subagent on that model.',
+        '<b>implement:</b> Stages 4-5 (green, refactor) run in a subagent on that model.',
+        '<b>brainstorm:</b> the Goldfish reviewer runs on it; the Q&amp;A stays in the session, and Forge tells the human once to /model X if it differs.',
+        'Review, commit, verify and push stay in the session. forge.mjs status and gate print the resolved models. The skills request the subagent; no hook enforces it.',
+    ])
     s.append(P('Other token savers (always on)', H2))
     s += bullets([
         '<b>Output rule:</b> the session hook tells every tool, skill and vendored plugin to reply with only the necessary text.',
@@ -261,6 +270,7 @@ def guide():
   "baseBranch": "main",
   "cost": "lean",
   "worktree": true,
+  "models": { "brainstorm": "inherit", "implement": "inherit", "test": "inherit" },
   "tracker": { "type": "local", "prefix": "APP" },
   "gates": { "changedLineCoverage": 90, "mutationScore": 70, "blockSeverities": ["high", "critical"] },
   "verify": { "require": ["lint","typecheck","unit","deps","licences","secrets","sast"], "timeoutMinutes": 30 },
@@ -314,7 +324,7 @@ def guide():
     s.append(P('Auto-detects packages (root, backend/, frontend/, apps/*, workspaces) and uses each package\'s own scripts (Vitest, Jest, pytest, ruff, mypy, Stryker, mutmut). A commented-out GitHub workflow can be enabled to make the same gates a required status check.'))
     s.append(P('11. Files Forge creates in your project', H1))
     s.append(table(['Path', 'Purpose'], [
-        ['.forge/config.json', 'Cost mode, worktree mode, gates, base branch, tracker, verify, security ignores, licences, NFR, deploy target, goldfish, watchdog, Jira'],
+        ['.forge/config.json', 'Cost mode, worktree mode, models per stage, gates, base branch, tracker, verify, security ignores, licences, NFR, deploy target, goldfish, watchdog, Jira'],
         ['.forge/allowed-paths, .forge/decoys', 'Allowlist; honeytoken paths always denied'],
         ['.forge/worktrees/&lt;branch&gt;/', 'Temporary git worktree per /forge:go branch; git-excluded, removed after the push'],
         ['verify.sh, .forge/verify/', 'One command for every gate; human-owned'],

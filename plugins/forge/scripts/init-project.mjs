@@ -2,7 +2,7 @@
 // Enable Forge in a project. Creates only what is missing; never overwrites
 // existing files (so it cannot be used to reset the allowlist or GO records).
 //
-//   node init-project.mjs [--project <dir>] [--tracker local|github|jira] [--prefix APP] [--jira-project KEY] [--cost lean|full] [--quiet]
+//   node init-project.mjs [--project <dir>] [--tracker local|github|jira] [--prefix APP] [--jira-project KEY] [--cost lean|full] [--model-brainstorm|--model-implement|--model-test inherit|opus|sonnet|haiku|fable] [--quiet]
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -73,6 +73,15 @@ if (!['on', 'off'].includes(worktree)) {
   process.exit(2);
 }
 config.worktree = worktree === 'on';
+config.models = {};
+for (const stage of ['brainstorm', 'implement', 'test']) {
+  const m = opt(`--model-${stage}`, 'inherit');
+  if (!['inherit', 'opus', 'sonnet', 'haiku', 'fable'].includes(m)) {
+    console.error(`--model-${stage} must be inherit, opus, sonnet, haiku or fable (got ${m})`);
+    process.exit(2);
+  }
+  config.models[stage] = m;
+}
 if (prefix && !/^[A-Z][A-Z0-9_]+$/.test(prefix.toUpperCase())) {
   console.error('--prefix must be 2+ letters/digits starting with a letter, e.g. APP');
   process.exit(2);

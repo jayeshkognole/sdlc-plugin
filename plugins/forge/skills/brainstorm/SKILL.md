@@ -9,6 +9,8 @@ description: Analyse one ticket or several together (local backlog APP-12, GitHu
 
 `FORGE` = two folders above this skill's base directory. This skill only analyses and records. No production code, no tests, no branches, no commits: never run `git add` / `git commit`. brainstorm/KEY.md stays uncommitted; /forge:go commits it.
 
+Model: read `models.brainstorm` in `.forge/config.json` (`forge.mjs status --json` shows it as `models`). The interactive Q&A runs in this session's model: if the value is not `inherit` and differs from the current model, say once "brainstorm model is set to X: switch with /model X for best cost" and continue. The Goldfish subagent is spawned with `model` = that value (omit the parameter for `inherit`).
+
 Cost mode: read `cost` in `.forge/config.json` (human-owned). `full` -> also read `references/full.md` (next to this file); its overrides win. `lean` or missing -> this file only.
 
 ## Several tickets at once (`/forge:brainstorm APP-1 APP-2 ...`)

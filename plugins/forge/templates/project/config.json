@@ -2,6 +2,7 @@
   "baseBranch": "main",
   "cost": "lean",
   "worktree": true,
+  "models": { "brainstorm": "inherit", "implement": "inherit", "test": "inherit" },
   "tracker": { "type": "local", "prefix": "APP" },
   "gates": {
     "changedLineCoverage": 90,
