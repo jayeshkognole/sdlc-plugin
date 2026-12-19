@@ -18,7 +18,7 @@ import { forgeEnabled, loadPolicy, loadConfig, readText, parseFrontmatter, curre
 import { verifyGo, verifyApproval, KEY_RE } from '../hooks/core/confirm.mjs';
 import { keysFromBranch } from '../hooks/core/git-guard.mjs';
 import { workingTestFiles, workingProductionFiles, lockedByRed, writeRedEvidence, loadErrorIn, redFile } from '../hooks/core/red.mjs';
-import { setFrontmatterFields } from '../hooks/core/common.mjs';
+import { setFrontmatterFields, parseModel } from '../hooks/core/common.mjs';
 import { classifyPath } from '../hooks/core/path-allowlist.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -70,7 +70,7 @@ function status() {
     tickets,
     backlog: listTickets().filter((t) => t.status !== 'done').slice(0, 20),
     cost: costMode(loadConfig(projectDir)),
-    models: modelsOf(loadConfig(projectDir)),
+    ...modelsOf(loadConfig(projectDir)),
     watchdog: readText(path.join(projectDir, '.forge/watch/state.json')) ? JSON.parse(readText(path.join(projectDir, '.forge/watch/state.json'))) : null,
   };
   s.suggestion = suggest(s);
@@ -101,21 +101,32 @@ function suggest(s) {
 // lean (default): fewer tokens, one commit, no /forge:secure in go. full: accuracy first, every check.
 const costMode = (cfg) => (cfg.cost === 'full' ? 'full' : 'lean');
 
-// Model per stage (both cost modes): brainstorm | implement | test -> inherit | opus | sonnet | haiku | fable.
-// Anything else falls back to inherit (the session's model).
-const MODEL_NAMES = ['inherit', 'opus', 'sonnet', 'haiku', 'fable'];
-const modelsOf = (cfg) =>
-  Object.fromEntries(['brainstorm', 'implement', 'test'].map((k) => [k, MODEL_NAMES.includes(cfg.models?.[k]) ? cfg.models[k] : 'inherit']));
+// Model per stage (both cost modes): brainstorm | implement | test -> inherit | opus | sonnet | haiku | fable,
+// optionally versioned (opus-5.5, claude-opus-5-5). Returns the alias per stage; invalid or unpinnable values
+// are reported in modelWarnings (see parseModel), invalid ones fall back to inherit.
+function modelsOf(cfg) {
+  const models = {};
+  const warnings = [];
+  for (const k of ['brainstorm', 'implement', 'test']) {
+    const raw = cfg.models?.[k];
+    if (raw === undefined) { models[k] = 'inherit'; continue; }
+    const p = parseModel(raw);
+    models[k] = p ? p.alias : 'inherit';
+    if (!p) warnings.push(`models.${k}: "${raw}" is not valid (use inherit, opus, sonnet, haiku, fable, optionally with a version like opus-5.5); using inherit`);
+    else if (p.warning) warnings.push(`models.${k}: ${p.warning}`);
+  }
+  return warnings.length ? { models, modelWarnings: warnings } : { models };
+}
 
 function gate(keys) {
   if (!keys.length || !keys.every((k) => KEY_RE.test(k))) return { ok: false, reason: 'usage: forge.mjs gate PROJ-123 [PROJ-124 ...]' };
   const cfg = loadConfig(projectDir);
   const cost = costMode(cfg);
-  const models = modelsOf(cfg);
-  if (keys.length === 1) return { ...gateOne(keys[0]), cost, models };
+  const m = modelsOf(cfg);
+  if (keys.length === 1) return { ...gateOne(keys[0]), cost, ...m };
   const results = keys.map((k) => ({ key: k, ...gateOne(k) }));
   const failed = results.filter((r) => !r.ok);
-  return failed.length ? { ok: false, reason: failed.map((r) => `${r.key}: ${r.reason}`).join(' | '), results, cost, models } : { ok: true, results, cost, models };
+  return failed.length ? { ok: false, reason: failed.map((r) => `${r.key}: ${r.reason}`).join(' | '), results, cost, ...m } : { ok: true, results, cost, ...m };
 }
 
 function gateOne(key) {

@@ -122,6 +122,21 @@ test('models per stage: default inherit, init flags set them, gate reports them,
 
   const bad = makeProject({ init: false });
   assert.equal(init(bad, '--model-test', 'gpt').status, 2);
+
+  // versioned names resolve to the alias; a non-current version warns; invalid config values warn and inherit
+  const v = makeProject({ init: false });
+  init(v, '--model-implement', 'claude-sonnet-5-5', '--model-test', 'opus-5.5');
+  const st = JSON.parse(cli(v, 'status', '--json').stdout);
+  assert.equal(st.models.implement, 'sonnet');
+  assert.equal(st.models.test, 'opus');
+  assert.equal(st.modelWarnings, undefined);
+  const cfgPath = path.join(v, '.forge/config.json');
+  const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+  cfg.models = { brainstorm: 'opus-4.1', implement: 'gpt-9', test: 'haiku' };
+  fs.writeFileSync(cfgPath, JSON.stringify(cfg));
+  const st2 = JSON.parse(cli(v, 'status', '--json').stdout);
+  assert.deepEqual(st2.models, { brainstorm: 'opus', implement: 'inherit', test: 'haiku' });
+  assert.equal(st2.modelWarnings.length, 2);
 });
 
 test('APPROVE prompts update spec.md', () => {

@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { parseModel } from '../hooks/core/common.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const TPL = path.join(HERE, '..', 'templates', 'project');
@@ -76,11 +77,13 @@ config.worktree = worktree === 'on';
 config.models = {};
 for (const stage of ['brainstorm', 'implement', 'test']) {
   const m = opt(`--model-${stage}`, 'inherit');
-  if (!['inherit', 'opus', 'sonnet', 'haiku', 'fable'].includes(m)) {
-    console.error(`--model-${stage} must be inherit, opus, sonnet, haiku or fable (got ${m})`);
+  const p = parseModel(m);
+  if (!p) {
+    console.error(`--model-${stage} must be inherit, opus, sonnet, haiku or fable, optionally with a version such as opus-5.5 (got ${m})`);
     process.exit(2);
   }
-  config.models[stage] = m;
+  if (p.warning) console.error(`warning: --model-${stage}: ${p.warning}`);
+  config.models[stage] = m.trim().toLowerCase();
 }
 if (prefix && !/^[A-Z][A-Z0-9_]+$/.test(prefix.toUpperCase())) {
   console.error('--prefix must be 2+ letters/digits starting with a letter, e.g. APP');

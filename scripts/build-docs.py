@@ -6,6 +6,7 @@ Edit the content below, rerun, and commit the PDFs with this script.
 """
 import os
 
+from reportlab.graphics.shapes import Drawing, Line, Polygon, Rect, String
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER
 from reportlab.lib.pagesizes import A4, landscape
@@ -75,6 +76,62 @@ def footer(canvas, doc):
     canvas.restoreState()
 
 
+# ---------------------------------------------------------------- overall flow diagram
+def flow_diagram(width):
+    """Three rows of four boxes: new-app track (once), every ticket, ship and launch."""
+    d = Drawing(width, 208)
+    gap = 20
+    bw = (width - 3 * gap) / 4
+    bh = 46
+    rows_y = [158, 88, 18]
+    violet = (colors.HexColor('#ecebfb'), colors.HexColor('#7c76d6'), colors.HexColor('#2d2a7a'))
+    green = (colors.HexColor('#e3f4ec'), colors.HexColor('#3f9b75'), colors.HexColor('#0f4d38'))
+    amber = (colors.HexColor('#f8eedb'), colors.HexColor('#b8863b'), colors.HexColor('#6b4a12'))
+    arrow = colors.HexColor('#55606e')
+    rows = [
+        [('Spec interview', 'spec.md, F-01... + ACs', violet), ('UX mockup', 'one HTML file, all screens', violet),
+         ('DB schema', 'ERD + migrations + RLS', violet), ('Scaffold', 'pinned OSS boilerplate', violet)],
+        [('Ticket', 'local / GitHub / Jira (/forge:next)', green), ('Brainstorm', 'Q&A + Goldfish review', green),
+         ('Human says GO', 'signed, explicit gate', amber), ('Build in worktree', 'red -> green -> refactor', green)],
+        [('Review + gates', 'your OK, tests, security, UX', green), ('Push / PR', 'lean: push; full: PR + tracker', green),
+         ('Ledger', 'discovery.md + spec sync', green), ('Launch / GTM', 'content, sales, support', green)],
+    ]
+    tags = {(1, 1): 'models.brainstorm', (1, 3): 'models.implement + models.test'}
+
+    def head(x, y):
+        d.add(Polygon([x, y, x - 6, y + 3.5, x - 6, y - 3.5], fillColor=arrow, strokeColor=arrow))
+
+    for r, row in enumerate(rows):
+        y = rows_y[r]
+        for c, (title, sub, (fill, stroke, ink)) in enumerate(row):
+            x = c * (bw + gap)
+            d.add(Rect(x, y, bw, bh, rx=5, ry=5, fillColor=fill, strokeColor=stroke, strokeWidth=0.9))
+            d.add(String(x + bw / 2, y + bh - 15, title, textAnchor='middle', fontName='Helvetica-Bold', fontSize=8.8, fillColor=ink))
+            d.add(String(x + bw / 2, y + (20 if (r, c) in tags else 15), sub, textAnchor='middle', fontName='Helvetica', fontSize=6.6, fillColor=ink))
+            if (r, c) in tags:
+                d.add(String(x + bw / 2, y + 7, tags[(r, c)], textAnchor='middle', fontName='Courier-Bold', fontSize=5.8, fillColor=BLUE))
+            if c < 3:
+                d.add(Line(x + bw, y + bh / 2, x + bw + gap - 6, y + bh / 2, strokeColor=arrow, strokeWidth=1))
+                head(x + bw + gap, y + bh / 2)
+        if r < 2:  # elbow from the last box down to the first box of the next row
+            xl = 3 * (bw + gap) + bw / 2
+            ymid = y - (rows_y[r] - rows_y[r + 1] - bh) / 2 - (14 if r == 1 else 0) + (0 if r == 1 else 0)
+            ymid = (y + rows_y[r + 1] + bh) / 2 + 4
+            xf = bw / 2
+            d.add(Line(xl, y, xl, ymid, strokeColor=arrow, strokeWidth=1))
+            d.add(Line(xl, ymid, xf, ymid, strokeColor=arrow, strokeWidth=1))
+            d.add(Line(xf, ymid, xf, rows_y[r + 1] + bh + 6, strokeColor=arrow, strokeWidth=1))
+            d.add(Polygon([xf, rows_y[r + 1] + bh, xf - 3.5, rows_y[r + 1] + bh + 6, xf + 3.5, rows_y[r + 1] + bh + 6], fillColor=arrow, strokeColor=arrow))
+    legend = [(violet, 'New app track (once)'), (green, 'Every ticket'), (amber, 'Human decision')]
+    x = 0
+    for (fill, stroke, _), label in legend:
+        d.add(Rect(x, 2, 9, 9, rx=2, ry=2, fillColor=fill, strokeColor=stroke, strokeWidth=0.8))
+        d.add(String(x + 13, 4, label, fontName='Helvetica', fontSize=6.8, fillColor=colors.HexColor('#33475b')))
+        x += 105
+    d.add(String(width, 4, '/forge:doctor runs before all. Models per stage in .forge/config.json', textAnchor='end', fontName='Helvetica-Oblique', fontSize=6.5, fillColor=colors.grey))
+    return d
+
+
 # ---------------------------------------------------------------- technical guide
 def guide():
     W = A4[0] - 30 * mm
@@ -109,6 +166,8 @@ def guide():
         '<b>Cost-aware:</b> a human-owned lean/full switch trades tokens against thoroughness without weakening a single guardrail.',
         '<b>Built for scale:</b> a session rule makes every decision assume 100,000+ concurrent users (bounded queries, indexes, no N+1, rate limits, idempotency, safe migrations, load tests).',
     ])
+    s.append(P('Overall flow', H2))
+    s.append(flow_diagram(W))
     s.append(P('2. Architecture in three layers', H1))
     s.append(table(['Layer', 'What it is', 'Where'], [
         ['1. Enforcement', 'Hooks that run on every prompt and tool call: guard.mjs (allowlist, secrets, decoys, interpreter inspection, test/config protection, red-first TDD, status guard, git policy; paths inside a /forge:go worktree are checked against that worktree), go-capture.mjs (records signed GO / APPROVE from typed prompts), session-start.mjs (injects output, edit and scale rules plus project state).', 'plugins/forge/hooks/'],
@@ -249,7 +308,7 @@ def guide():
         '<font face="Courier">forge.mjs status</font> reports cost so the router knows the mode.',
     ])
     s.append(P('Models per stage (both modes)', H2))
-    s.append(P('<font face="Courier">models.brainstorm / implement / test</font> in .forge/config.json (human-owned; init flags <font face="Courier">--model-brainstorm|--model-implement|--model-test</font>) take inherit (default, the session model), opus, sonnet, haiku or fable. Anything else counts as inherit.'))
+    s.append(P('<font face="Courier">models.brainstorm / implement / test</font> in .forge/config.json (human-owned; init flags <font face="Courier">--model-brainstorm|--model-implement|--model-test</font>) take inherit (default, the session model), opus, sonnet, haiku or fable, optionally versioned (opus-5.5, opus-5-5, claude-opus-5-5). Subagents take only the family alias (the latest model of that family), so a version is accepted but cannot pin an older model: a non-current version warns. Invalid values fall back to inherit with a warning (modelWarnings in status / gate).'))
     s += bullets([
         '<b>test:</b> /forge:go runs Stage 3 (red tests) and test fixes in a subagent on that model.',
         '<b>implement:</b> Stages 4-5 (green, refactor) run in a subagent on that model.',
@@ -408,7 +467,8 @@ def lifecycle():
     W = size[0] - 24 * mm
     title = ParagraphStyle('t', fontName='Helvetica-Bold', fontSize=16, leading=20, alignment=TA_CENTER)
     s = [P('Forge: plugins loaded from existing repos (used as is)', title), Spacer(1, 3 * mm),
-         P('All plugins below are vendored from existing open-source repos, pinned to an exact commit and copied unmodified. sync-vendor.mjs only drops excluded paths (tests, docs, CI, installers); no SKILL.md is edited. Order follows building an app from the start.', CELL), Spacer(1, 3 * mm)]
+         P('All plugins below are vendored from existing open-source repos, pinned to an exact commit and copied unmodified. sync-vendor.mjs only drops excluded paths (tests, docs, CI, installers); no SKILL.md is edited. Order follows building an app from the start.', CELL), Spacer(1, 3 * mm),
+         flow_diagram(min(W, 200 * mm)), Spacer(1, 4 * mm)]
     s.append(table(['Stage', 'Plugin to call', 'Source repo', 'What it consists of', 'Profile', 'Status'],
                    [[r[0], f'<b>{r[1]}</b>', r[2], r[4], r[3], '<b>As is</b> (pinned commit, unmodified)'] for r in PLUGINS],
                    [0.11 * W, 0.12 * W, 0.15 * W, 0.42 * W, 0.07 * W, 0.13 * W]))

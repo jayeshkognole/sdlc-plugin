@@ -99,7 +99,7 @@ Both cost modes can use a different model for each stage, to cut tokens and cost
 "models": { "brainstorm": "opus", "implement": "sonnet", "test": "haiku" }
 ```
 
-Values: `inherit` (default: the session's model), `opus`, `sonnet`, `haiku`, `fable`. Anything else counts as `inherit`.
+Values: `inherit` (default: the session's model), `opus`, `sonnet`, `haiku`, `fable`, each optionally with a version: `opus-5.5`, `opus-5-5` or `claude-opus-5-5`. Subagents take only the family alias, which resolves to the latest model of that family (today Opus, Sonnet and Haiku 5.5, Fable 5.2), so a version is accepted but cannot pin an older model: a non-current version prints a warning. An invalid value falls back to `inherit` with a warning. `forge.mjs status` and `gate` show the resolved alias in `models` and any problems in `modelWarnings`.
 
 | Key | Used for |
 |---|---|

@@ -95,6 +95,25 @@ export const DEFAULT_CONFIG = {
   jira: { projectKey: '', doneTransition: 'Done', reviewTransition: 'In Review' },
 };
 
+// Stage models. Accepts: inherit | opus | sonnet | haiku | fable, optionally with a version
+// (opus-5.5, opus-5-5, claude-opus-5-5). The Agent tool takes only the family alias, which
+// resolves to the latest model of that family, so the alias is what is returned; a version that
+// is not the current one cannot be pinned and yields a warning. Invalid values return null.
+export const CURRENT_MODELS = { opus: '5.5', sonnet: '5.5', haiku: '5.5', fable: '5.2' };
+export function parseModel(value) {
+  const v = String(value ?? '').trim().toLowerCase();
+  if (v === 'inherit') return { alias: 'inherit' };
+  const m = /^(?:claude-)?(opus|sonnet|haiku|fable)(?:[- ]?(\d+)(?:[.-](\d+))?)?$/.exec(v);
+  if (!m) return null;
+  const alias = m[1];
+  if (!m[2]) return { alias };
+  const version = m[3] ? `${m[2]}.${m[3]}` : `${m[2]}.0`;
+  const cur = CURRENT_MODELS[alias];
+  return version === cur || (!m[3] && cur.startsWith(`${m[2]}.`))
+    ? { alias }
+    : { alias, warning: `${alias} ${version} cannot be pinned: subagents take only the alias, which is the latest (${alias} ${cur})` };
+}
+
 export function projectDirFrom(input) {
   return path.resolve(process.env.CLAUDE_PROJECT_DIR || input?.cwd || process.cwd());
 }
