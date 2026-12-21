@@ -32,12 +32,12 @@
   "gitguardian-agent-skills": {
     "repo": "GitGuardian/agent-skills",
     "ref": "main",
-    "commit": "091592875d871a8209b01afb5301d01f2186b4b3",
-    "committedAt": "2026-11-20T14:33:34+01:00",
+    "commit": "e318d1591721a36a9144b7826e23330e6fccd7eb",
+    "committedAt": "2026-12-15T09:15:33+01:00",
     "license": "MIT",
     "detectedLicense": "MIT",
     "files": 31,
-    "syncedAt": "2026-12-08T18:31:12.231Z"
+    "syncedAt": "2026-12-21T14:40:52.959Z"
   },
   "hallmark": {
     "repo": "Nutlope/hallmark",
