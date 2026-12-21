@@ -2,12 +2,12 @@
   "agent-browser": {
     "repo": "vercel-labs/agent-browser",
     "ref": "main",
-    "commit": "a542c248bd03f90d1b40062ebd93b022c5eb896b",
-    "committedAt": "2026-12-08T12:09:54-05:00",
+    "commit": "04a1760c08d130cb8d2da1073d1f9cb5a7b6503d",
+    "committedAt": "2026-12-21T11:25:45+09:00",
     "license": "Apache-2.0",
     "detectedLicense": "Apache-2.0",
     "files": 2,
-    "syncedAt": "2026-12-08T18:30:56.833Z"
+    "syncedAt": "2026-12-21T14:38:18.472Z"
   },
   "cloudflare-security-audit": {
     "repo": "cloudflare/security-audit-skill",
