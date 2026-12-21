@@ -15,7 +15,7 @@ Each vendored folder keeps its upstream LICENSE. Licence notes:
 | impeccable | [pbakaus/impeccable](https://github.com/pbakaus/impeccable) | `4fcd5b77e447` | 2026-12-08 | Apache-2.0 | impeccable (design) |
 | emil-skills | [emilkowalski/skills](https://github.com/emilkowalski/skills) | `f2a50de0df80` | 2026-12-02 | MIT | emil (design) |
 | hallmark | [Nutlope/hallmark](https://github.com/Nutlope/hallmark) | `04977e15f3df` | 2026-11-11 | MIT | hallmark (design) |
-| unslop | [heydamir/unslop](https://github.com/heydamir/unslop) | `8091f22aaf30` | 2026-12-05 | CC-BY-4.0 | unslop (design) |
+| unslop | [heydamir/unslop](https://github.com/heydamir/unslop) | `7b01aa91a3f0` | 2026-12-18 | CC-BY-4.0 | unslop (design) |
 | supabase-agent-skills | [supabase/agent-skills](https://github.com/supabase/agent-skills) | `c9be0e931b79` | 2026-10-02 | MIT | postgres-best-practices (data) |
 | wshobson-agents | [wshobson/agents](https://github.com/wshobson/agents) | `31c8c6b062bf` | 2026-12-08 | MIT | backend-development (data), api-scaffolding (data), database-design (data), c4-architecture (data) |
 | cloudflare-security-audit | [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill) | `c1c8a8c14710` | 2026-09-14 | MIT | security-audit (security) |

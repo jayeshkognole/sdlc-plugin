@@ -132,12 +132,12 @@
   "unslop": {
     "repo": "heydamir/unslop",
     "ref": "main",
-    "commit": "8091f22aaf303843caf45528541f746b4767e3de",
-    "committedAt": "2026-12-05T02:47:49+03:00",
+    "commit": "7b01aa91a3f0074dadc00d6d4b3d098ab12dcbfd",
+    "committedAt": "2026-12-18T18:01:00+03:00",
     "license": "CC-BY-4.0",
     "detectedLicense": "CC-BY-4.0",
     "files": 30,
-    "syncedAt": "2026-12-08T18:31:05.950Z"
+    "syncedAt": "2026-12-21T14:39:46.687Z"
   },
   "wshobson-agents": {
     "repo": "wshobson/agents",
