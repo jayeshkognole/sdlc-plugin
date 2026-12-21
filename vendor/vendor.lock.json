@@ -122,12 +122,12 @@
   "trailofbits-skills": {
     "repo": "trailofbits/skills",
     "ref": "main",
-    "commit": "149d7b21f4067765b82e67029730b42d228ef4b4",
-    "committedAt": "2026-11-12T12:48:47-05:00",
+    "commit": "c8b882174a4a67ef0ff56ea9eb1f02fd62e764e5",
+    "committedAt": "2026-12-10T08:01:04-05:00",
     "license": "CC-BY-SA-4.0",
     "detectedLicense": "CC-BY-SA-4.0",
     "files": 245,
-    "syncedAt": "2026-12-08T18:30:58.663Z"
+    "syncedAt": "2026-12-21T14:38:37.458Z"
   },
   "unslop": {
     "repo": "heydamir/unslop",
