@@ -12,12 +12,12 @@
   "cloudflare-security-audit": {
     "repo": "cloudflare/security-audit-skill",
     "ref": "main",
-    "commit": "c1c8a8c1471069fb0e188eeaff69b8e8db6564a8",
-    "committedAt": "2026-09-14T20:28:54+01:00",
+    "commit": "ff8913ca900023b4b50b7d0db54fb9c321d7d29f",
+    "committedAt": "2026-12-17T12:50:39Z",
     "license": "MIT",
     "detectedLicense": "MIT",
-    "files": 22,
-    "syncedAt": "2026-12-08T18:31:10.655Z"
+    "files": 87,
+    "syncedAt": "2026-12-21T14:40:36.608Z"
   },
   "emil-skills": {
     "repo": "emilkowalski/skills",
