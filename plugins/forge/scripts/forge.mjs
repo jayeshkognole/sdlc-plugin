@@ -18,7 +18,7 @@ import { forgeEnabled, loadPolicy, loadConfig, readText, parseFrontmatter, curre
 import { verifyGo, verifyApproval, KEY_RE } from '../hooks/core/confirm.mjs';
 import { keysFromBranch } from '../hooks/core/git-guard.mjs';
 import { workingTestFiles, workingProductionFiles, lockedByRed, writeRedEvidence, loadErrorIn, redFile } from '../hooks/core/red.mjs';
-import { setFrontmatterFields, parseModel } from '../hooks/core/common.mjs';
+import { setFrontmatterFields, parseModel, parseEffort, EFFORTS } from '../hooks/core/common.mjs';
 import { classifyPath } from '../hooks/core/path-allowlist.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -71,6 +71,7 @@ function status() {
     backlog: listTickets().filter((t) => t.status !== 'done').slice(0, 20),
     cost: costMode(loadConfig(projectDir)),
     ...modelsOf(loadConfig(projectDir)),
+    ...effortOf(loadConfig(projectDir)),
     watchdog: readText(path.join(projectDir, '.forge/watch/state.json')) ? JSON.parse(readText(path.join(projectDir, '.forge/watch/state.json'))) : null,
   };
   s.suggestion = suggest(s);
@@ -118,11 +119,24 @@ function modelsOf(cfg) {
   return warnings.length ? { models, modelWarnings: warnings } : { models };
 }
 
+// Thinking effort per stage (both cost modes): inherit | low | medium | high | xhigh | max; invalid -> inherit + warning.
+function effortOf(cfg) {
+  const effort = {};
+  const warnings = [];
+  for (const k of ['brainstorm', 'implement', 'test']) {
+    const raw = cfg.effort?.[k];
+    const e = raw === undefined ? 'inherit' : parseEffort(raw);
+    effort[k] = e ?? 'inherit';
+    if (!e) warnings.push(`effort.${k}: "${raw}" is not valid (use inherit, ${EFFORTS.join(', ')}); using inherit`);
+  }
+  return warnings.length ? { effort, effortWarnings: warnings } : { effort };
+}
+
 function gate(keys) {
   if (!keys.length || !keys.every((k) => KEY_RE.test(k))) return { ok: false, reason: 'usage: forge.mjs gate PROJ-123 [PROJ-124 ...]' };
   const cfg = loadConfig(projectDir);
   const cost = costMode(cfg);
-  const m = modelsOf(cfg);
+  const m = { ...modelsOf(cfg), ...effortOf(cfg) };
   if (keys.length === 1) return { ...gateOne(keys[0]), cost, ...m };
   const results = keys.map((k) => ({ key: k, ...gateOne(k) }));
   const failed = results.filter((r) => !r.ok);

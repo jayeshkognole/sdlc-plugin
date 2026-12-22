@@ -148,6 +148,7 @@ def guide():
         ['Cost modes', 'lean (default, fewer tokens) / full (accuracy first)'],
         ['Worktrees', 'on (default): /forge:go builds each branch in .forge/worktrees/&lt;branch&gt; and removes it after the push'],
         ['Models per stage', 'models.brainstorm / implement / test = inherit (default) | opus | sonnet | haiku | fable, in both cost modes'],
+        ['Thinking effort per stage', 'effort.brainstorm / implement / test = inherit (default) | low | medium | high | xhigh | max, as in Claude Code'],
         ['Quality gates', 'lint, types, build, 100% tests, 90% changed-line coverage, 70% mutation, e2e + axe, SAST, secrets, audit, licences'],
         ['Runtime', 'Node 22.20+, no npm dependencies, node:test suite'],
     ], [0.3 * W, 0.7 * W]))
@@ -211,8 +212,8 @@ def guide():
     s.append(P('3b. What /forge:init sets up: access, honeytokens, security, cost, worktrees', H1))
     s.append(P('One command (<font face="Courier">node init-project.mjs --project . --tracker local --cost lean --worktree on</font>) puts every guardrail in place before any code is written. It only creates missing files and never overwrites, so it cannot be used to reset the allowlist or approvals.'))
     s.append(table(['Step', 'What init creates', 'Effect'], [
-        ['1. Questions', 'Tracker (local / github / jira), ticket prefix, base branch, source and test folders, cost mode (lean / full), worktrees (on / off)', 'Answers written into .forge/config.json'],
-        ['2. Config', '.forge/config.json with cost, worktree, gates (90% coverage, 70% mutation, block high/critical), verify, licences, deploy target \'undecided\'', 'Human-owned: the guard and the deny rules block Claude from editing it'],
+        ['1. Questions', 'Tracker (local / github / jira), ticket prefix, base branch, source and test folders, cost mode (lean / full), worktrees (on / off), model and thinking effort per stage', 'Answers written into .forge/config.json'],
+        ['2. Config', '.forge/config.json with cost, worktree, models, effort, gates (90% coverage, 70% mutation, block high/critical), verify, licences, deploy target \'undecided\'', 'Human-owned: the guard and the deny rules block Claude from editing it'],
         ['3. Access allowlist', '.forge/allowed-paths: Forge records (brainstorm/, backlog/, spec.md, mockups/, db/, ops/, deploy/, gtm/), source and test folders (src/, app/, server/, api/, tests/, e2e/...), tool config and lockfiles', 'Claude reads and writes freely only here; any other path asks the human, showing the path and the reason. Widening is done by the human and noted in brainstorm/KEY.md'],
         ['4. Hard deny (built in)', '.env*, *.pem, *.key, *.p12, *.pfx, id_rsa*, id_ed25519*, secrets/, .aws/credentials, .npmrc, .pypirc, ~/.config/forge/ (signing key). .env.example stays readable', 'Never readable or writable by Claude, whatever the allowlist says'],
         ['5. Honeytoken decoys', '.forge/decoys (empty template, human-only)', 'Every path listed is merged into hard deny, so Forge\'s own agent can never trip, read or leak a honeytoken'],
@@ -235,7 +236,7 @@ def guide():
     s.append(P('These are written for this repo. The \'What Forge adds\' column is what makes them different from calling the open-source skills directly.'))
     s.append(table(['Skill', 'What it does', 'Calls', 'What Forge adds / recent changes'], [
         ['/forge:forge', 'Router: reads branch, tickets, approvals, cost mode, watchdog state; suggests or runs the next step', 'All Forge skills', 'Suggests /forge:next when open tickets wait and none is in progress'],
-        ['/forge:init', 'Enables Forge in a project; never overwrites existing files', 'init-project.mjs', '--cost lean|full and NEW --worktree on|off, stored in .forge/config.json (human-only)'],
+        ['/forge:init', 'Enables Forge in a project; never overwrites existing files', 'init-project.mjs', '--cost lean|full, --worktree on|off, --model-* and NEW --effort-* (thinking effort per stage), stored in .forge/config.json (human-only)'],
         ['/forge:doctor', 'Environment health check with a fix per failure', 'doctor.mjs, agent-browser', 'Guard self-test, tracker checks via Atlassian MCP'],
         ['/forge:access', 'Explains and checks the allowlist; asks the human to widen it', 'forge.mjs access', 'Claude can never edit the allowlist itself'],
         ['/forge:spec', 'Deep interview to spec.md with numbered features and Given/When/Then', 'superpowers:brainstorming', 'Signed APPROVE SPEC; spec kept in sync by every go'],
@@ -302,7 +303,7 @@ def guide():
     s.append(P('<b>Unchanged in both modes:</b> signed GO, red before green, test protection, all ./verify.sh gates, worktree isolation, human review before anything is final. Neither mode writes evidence or report files: signed records live in brainstorm/KEY.md and spec.md frontmatter, and discovery.md is the ledger.'))
     s.append(P('How it is wired', H2))
     s += bullets([
-        '<font face="Courier">init-project.mjs --cost lean|full --worktree on|off</font> validates both values (anything else exits 2) and writes them into config.',
+        '<font face="Courier">init-project.mjs --cost lean|full --worktree on|off --effort-* low..max</font> validates every value (anything else exits 2) and writes it into config.',
         '<font face="Courier">forge.mjs gate KEY</font> returns cost; /forge:go reads it at Stage 0 and, in full, follows <font face="Courier">skills/go/references/full.md</font>.',
         '/forge:brainstorm reads cost and, in full, loads <font face="Courier">skills/brainstorm/references/full.md</font>. Lean never loads those files, so their tokens are never spent.',
         '<font face="Courier">forge.mjs status</font> reports cost so the router knows the mode.',
@@ -315,6 +316,8 @@ def guide():
         '<b>brainstorm:</b> the Goldfish reviewer runs on it; the Q&amp;A stays in the session, and Forge tells the human once to /model X if it differs.',
         'Review, commit, verify and push stay in the session. forge.mjs status and gate print the resolved models. The skills request the subagent; no hook enforces it.',
     ])
+    s.append(P('Thinking effort per stage (both modes)', H2))
+    s.append(P('<font face="Courier">effort.brainstorm / implement / test</font> (init flags <font face="Courier">--effort-brainstorm|--effort-implement|--effort-test</font>) take inherit (default, the session effort), low, medium, high, xhigh or max, the same levels as Claude Code; ultrathink is accepted as max. Higher effort reasons longer and spends more tokens. The go subagents and the Goldfish get it as their effort; a stage with an effort but model inherit still runs in a subagent so it applies. For brainstorm, Forge tells the human once to set it for the session. Invalid values fall back to inherit (effortWarnings). Cheap pattern: brainstorm high, implement medium, test low.'))
     s.append(P('Other token savers (always on)', H2))
     s += bullets([
         '<b>Output rule:</b> the session hook tells every tool, skill and vendored plugin to reply with only the necessary text.',
@@ -330,6 +333,7 @@ def guide():
   "cost": "lean",
   "worktree": true,
   "models": { "brainstorm": "inherit", "implement": "inherit", "test": "inherit" },
+  "effort": { "brainstorm": "inherit", "implement": "inherit", "test": "inherit" },
   "tracker": { "type": "local", "prefix": "APP" },
   "gates": { "changedLineCoverage": 90, "mutationScore": 70, "blockSeverities": ["high", "critical"] },
   "verify": { "require": ["lint","typecheck","unit","deps","licences","secrets","sast"], "timeoutMinutes": 30 },
