@@ -2,12 +2,13 @@
 // Enable Forge in a project. Creates only what is missing; never overwrites
 // existing files (so it cannot be used to reset the allowlist or GO records).
 //
-//   node init-project.mjs [--project <dir>] [--tracker local|github|jira] [--prefix APP] [--jira-project KEY] [--cost lean|full] [--model-brainstorm|--model-implement|--model-test inherit|opus|sonnet|haiku|fable] [--quiet]
+//   node init-project.mjs [--project <dir>] [--tracker local|github|jira] [--prefix APP] [--jira-project KEY] [--cost lean|full] [--model-brainstorm|--model-implement|--model-test inherit|opus|sonnet|haiku|fable]
+//     [--effort-brainstorm|--effort-implement|--effort-test inherit|low|medium|high|xhigh|max] [--quiet]
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { parseModel } from '../hooks/core/common.mjs';
+import { parseModel, parseEffort, EFFORTS } from '../hooks/core/common.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const TPL = path.join(HERE, '..', 'templates', 'project');
@@ -84,6 +85,15 @@ for (const stage of ['brainstorm', 'implement', 'test']) {
   }
   if (p.warning) console.error(`warning: --model-${stage}: ${p.warning}`);
   config.models[stage] = m.trim().toLowerCase();
+}
+config.effort = {};
+for (const stage of ['brainstorm', 'implement', 'test']) {
+  const e = parseEffort(opt(`--effort-${stage}`, 'inherit'));
+  if (!e) {
+    console.error(`--effort-${stage} must be inherit, ${EFFORTS.join(', ')} (got ${opt(`--effort-${stage}`)})`);
+    process.exit(2);
+  }
+  config.effort[stage] = e;
 }
 if (prefix && !/^[A-Z][A-Z0-9_]+$/.test(prefix.toUpperCase())) {
   console.error('--prefix must be 2+ letters/digits starting with a letter, e.g. APP');

@@ -109,6 +109,16 @@ Values: `inherit` (default: the session's model), `opus`, `sonnet`, `haiku`, `fa
 
 Review, commit, verify and push always stay in your session. `forge.mjs status` and `gate` print the resolved `models`. The skills ask for the subagent; no hook enforces it.
 
+### Thinking effort per stage
+
+Next to the model, each stage can set how hard it thinks, using Claude Code's effort levels. Set `effort` in `.forge/config.json` (human-owned; or `--effort-brainstorm`, `--effort-implement`, `--effort-test` at init):
+
+```json
+"effort": { "brainstorm": "high", "implement": "medium", "test": "low" }
+```
+
+Values: `inherit` (default: the session's effort), `low`, `medium`, `high`, `xhigh`, `max` (`ultrathink` is accepted as `max`). Higher effort reasons longer and spends more tokens. The `implement` and `test` subagents of `/forge:go` and the Goldfish reviewer get the value as their `effort`; a stage with an effort but model `inherit` still runs in a subagent so the effort applies. For `brainstorm`, Forge also tells you once to set the effort for your session. An invalid value in config falls back to `inherit` with a warning in `effortWarnings`; `forge.mjs status` and `gate` print the resolved `effort`.
+
 ## Worktrees
 
 With `"worktree": true` in `.forge/config.json` (the default for new projects; `--worktree on|off` at init, human-owned like `cost`), `/forge:go` never switches your main checkout:
@@ -128,7 +138,7 @@ Commands are namespaced by the plugin: `/forge:<skill>`. Each entry says what th
 | Skill | Use it when | Expects | Gives you |
 |---|---|---|---|
 | `/forge:forge` | You are unsure what to do next, or want to start something | A git project (Forge enabled or not) | The current state (branch, each ticket's status) and the single next step, or it runs that step |
-| `/forge:init` | First time in a repo | A git repo; tracker choice (`local` default, `github`, `jira`); model per stage (`inherit` default, see [Models per stage](#models-per-stage)); cost mode (`lean` default: fewer tokens, one commit, no `/forge:secure` in go, push without PR, one tracker update; `full`: the complete flow with every check, stage commits, PR and tracker updates at start and PR); worktrees (`on` default: `/forge:go` builds in `.forge/worktrees/<branch>`) | `.forge/` (config with `cost`, allowlist, decoys), `verify.sh` (runs every check + gates; human-owned), `discovery.md`, `brainstorm/`, `backlog/`, `.gitattributes` and `.gitignore` entries, and hard-deny rules merged into `.claude/settings.json`. Only creates what is missing, never overwrites |
+| `/forge:init` | First time in a repo | A git repo; tracker choice (`local` default, `github`, `jira`); model per stage (`inherit` default, see [Models per stage](#models-per-stage)); thinking effort per stage (`inherit` default, see [Thinking effort per stage](#thinking-effort-per-stage)); cost mode (`lean` default: fewer tokens, one commit, no `/forge:secure` in go, push without PR, one tracker update; `full`: the complete flow with every check, stage commits, PR and tracker updates at start and PR); worktrees (`on` default: `/forge:go` builds in `.forge/worktrees/<branch>`) | `.forge/` (config with `cost`, allowlist, decoys), `verify.sh` (runs every check + gates; human-owned), `discovery.md`, `brainstorm/`, `backlog/`, `.gitattributes` and `.gitignore` entries, and hard-deny rules merged into `.claude/settings.json`. Only creates what is missing, never overwrites |
 | `/forge:doctor` | Before starting, or when a step fails for environmental reasons | Nothing; optional profile list | A table of check, status, detail and fix: git identity and remote, `gh` auth, Node, Python and uv, Playwright and browsers, gitleaks / semgrep / pip-audit, the signing key, agent-browser, Docker (security profile), Forge hooks and a guard self-test, vendored skills, and the tracker (Jira workspace, project and transitions via the Atlassian connector when Jira is used). Ends with the one most important fix. Installs nothing without asking |
 | `/forge:access` | A permission prompt mentions `.forge/allowed-paths`, or work needs files outside the allowed area | A path or a reason | Which paths Claude may use, a check of specific paths, or a request for you to widen the allowlist. Claude cannot edit the allowlist itself |
 
@@ -267,7 +277,7 @@ Every `/forge:go` push (both cost modes) needs all of these. Thresholds, ignores
 | Path | Purpose |
 |---|---|
 | `.forge/worktrees/<branch>/` | Temporary git worktree per `/forge:go` branch; git-excluded and removed after the push |
-| `.forge/config.json` | Cost mode (`lean` / `full`), worktree mode, models per stage, gate thresholds, base branch (default `main`), tracker (`local` / `github` / `jira`, ticket prefix), verify packages and commands, security ignores (with reason and expiry), allowed licences, NFR budgets, deploy target (`undecided` until chosen), Goldfish review mode, watchdog and Jira settings |
+| `.forge/config.json` | Cost mode (`lean` / `full`), worktree mode, models and thinking effort per stage, gate thresholds, base branch (default `main`), tracker (`local` / `github` / `jira`, ticket prefix), verify packages and commands, security ignores (with reason and expiry), allowed licences, NFR budgets, deploy target (`undecided` until chosen), Goldfish review mode, watchdog and Jira settings |
 | `verify.sh` | One command that runs every test and gate; only you edit it |
 | `.forge/allowed-paths` | Paths Claude may use freely |
 | `.forge/decoys` | Honeytoken paths that are always denied |

@@ -67,6 +67,7 @@ export const DEFAULT_CONFIG = {
   cost: 'lean',
   worktree: false,
   models: { brainstorm: 'inherit', implement: 'inherit', test: 'inherit' },
+  effort: { brainstorm: 'inherit', implement: 'inherit', test: 'inherit' },
   brainstorm: { freshReview: 'auto' },
   tracker: { type: 'local', prefix: 'APP' },
   gates: {
@@ -112,6 +113,16 @@ export function parseModel(value) {
   return version === cur || (!m[3] && cur.startsWith(`${m[2]}.`))
     ? { alias }
     : { alias, warning: `${alias} ${version} cannot be pinned: subagents take only the alias, which is the latest (${alias} ${cur})` };
+}
+
+// Thinking effort per stage, as in Claude Code: inherit (the session's) | low | medium | high | xhigh | max.
+// Subagents take it as the Agent tool's `effort`. "ultrathink" is accepted as max. Invalid values return null.
+export const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
+export function parseEffort(value) {
+  const v = String(value ?? '').trim().toLowerCase();
+  if (v === 'inherit') return 'inherit';
+  if (v === 'ultrathink') return 'max';
+  return EFFORTS.includes(v) ? v : null;
 }
 
 export function projectDirFrom(input) {

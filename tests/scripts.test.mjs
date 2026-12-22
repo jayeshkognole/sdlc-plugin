@@ -139,6 +139,29 @@ test('models per stage: default inherit, init flags set them, gate reports them,
   assert.equal(st2.modelWarnings.length, 2);
 });
 
+test('effort per stage: default inherit, init flags set them, gate reports them, bad value rejected or inherited', () => {
+  const init = (dir, ...a) => sh(dir, 'node', [path.join(PLUGIN_ROOT, 'scripts/init-project.mjs'), '--project', dir, '--quiet', ...a], { allowFail: true });
+  const cli = (dir, ...a) => sh(dir, 'node', [path.join(PLUGIN_ROOT, 'scripts/forge.mjs'), ...a, '--project', dir], { allowFail: true });
+  const d = makeProject();
+  assert.deepEqual(JSON.parse(cli(d, 'status', '--json').stdout).effort, { brainstorm: 'inherit', implement: 'inherit', test: 'inherit' });
+
+  const e = makeProject({ init: false });
+  init(e, '--effort-brainstorm', 'High', '--effort-implement', 'medium', '--effort-test', 'ultrathink');
+  write(e, 'brainstorm/PROJ-8.md', brainstorm('PROJ-8'));
+  runHook('go-capture.mjs', { cwd: e, prompt: 'GO PROJ-8' });
+  assert.deepEqual(JSON.parse(cli(e, 'gate', 'PROJ-8', '--json').stdout).effort, { brainstorm: 'high', implement: 'medium', test: 'max' });
+
+  assert.equal(init(makeProject({ init: false }), '--effort-test', 'turbo').status, 2);
+
+  const cfgPath = path.join(e, '.forge/config.json');
+  const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+  cfg.effort = { brainstorm: 'xhigh', implement: 'huge' };
+  fs.writeFileSync(cfgPath, JSON.stringify(cfg));
+  const st = JSON.parse(cli(e, 'status', '--json').stdout);
+  assert.deepEqual(st.effort, { brainstorm: 'xhigh', implement: 'inherit', test: 'inherit' });
+  assert.equal(st.effortWarnings.length, 1);
+});
+
 test('APPROVE prompts update spec.md', () => {
   const dir = makeProject();
   fs.copyFileSync(path.join(PLUGIN_ROOT, 'templates/spec.md'), path.join(dir, 'spec.md'));
