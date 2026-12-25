@@ -29,6 +29,7 @@ Forge = spec -> mockup -> schema -> scaffold (pinned boilerplate) -> backlog -> 
 | a ticket is `draft` | continue brainstorm Q&A; remind: human types `GO KEY` |
 | a ticket is `confirmed` | `/forge:go KEY` |
 | PR merged | append discovery update (see /forge:go Stage 8), then `/forge:launch` |
+| reel / short video about problems, market gaps, what to do | `/forge:reel` (gtm profile) |
 | e2e regressions | `/forge:watch` |
 | before release / security ticket | `/forge:secure` |
 | monitoring, alerts, backups, launch checklist | `/forge:ops` |

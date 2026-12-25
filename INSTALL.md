@@ -48,7 +48,7 @@ Plugins that are already installed from another marketplace (for example `superp
 | design | impeccable, emil, hallmark, unslop |
 | data | postgres-best-practices, backend-development, api-scaffolding, database-design, c4-architecture |
 | security | security-audit (Cloudflare), static-analysis, variant-analysis, differential-review, insecure-defaults, sharp-edges, supply-chain-risk-auditor (Trail of Bits), gitguardian |
-| gtm | marketing-skills, sales, customer-support, marketing, hermes |
+| gtm | marketing-skills, sales, customer-support, marketing, hermes, hyperframes (marketing reels) |
 | 3d | threejs |
 
 Install only what you need: hundreds of skills in context make it harder for Claude to pick the right one.
