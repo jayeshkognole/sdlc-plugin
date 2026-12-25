@@ -146,6 +146,7 @@ create('backlog/.gitkeep', '');
 // 3. Git plumbing
 appendLines('.gitattributes', tpl('gitattributes').trim().split('\n'), '# forge: append-only ledgers merge cleanly');
 appendLines('.gitignore', ['.forge/watch/', '.forge/reports/', '.forge/worktrees/', 'test-results/', 'playwright-report/', 'reports/', 'coverage/', 'mutants/', '.stryker-tmp/'], '# forge');
+appendLines('.gitignore', ['gtm/reels/**/video/', 'gtm/reels/**/out/'], '# forge: reels stay local');
 
 // 4. Claude Code hard-deny rules (merged into project settings)
 const settingsFile = path.join(projectDir, '.claude', 'settings.json');

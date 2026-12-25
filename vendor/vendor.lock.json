@@ -59,6 +59,16 @@
     "files": 7,
     "syncedAt": "2026-12-08T18:31:18.620Z"
   },
+  "hyperframes": {
+    "repo": "heygen-com/hyperframes",
+    "ref": "v0.10.66",
+    "commit": "0e5dcb29e142db79d952958269d4b51f323e625b",
+    "committedAt": "2026-12-23T18:00:20Z",
+    "license": "Apache-2.0",
+    "detectedLicense": "Apache-2.0",
+    "files": 104,
+    "syncedAt": "2026-12-25T16:47:24.287Z"
+  },
   "impeccable": {
     "repo": "pbakaus/impeccable",
     "ref": "main",

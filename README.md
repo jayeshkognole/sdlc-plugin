@@ -171,6 +171,7 @@ Commands are namespaced by the plugin: `/forge:<skill>`. Each entry says what th
 | `/forge:ops` | Before going live, or for monitoring, alerts, backups, incidents | The app | Structured logging, error tracking, OpenTelemetry, SLO alerts, backups with a restore drill, `ops/runbook.md`, and the launch-readiness checklist `ops/readiness.md` (security, privacy and legal, billing, reliability, support) |
 | `/forge:ship` | First release, or setting up environments | `./verify.sh` green; readiness checklist | Cloud-agnostic Dockerfiles, compose, validated env config, health endpoints, migrations as a release step, smoke tests, `deploy/plan.md` with rollback. The cloud stays `undecided` until you pick it; then provider config is added. Production blocks on open required readiness items and needs your go-ahead |
 | `/forge:launch` | A feature merged, or a release is coming | Merged PRs, their brainstorms, `discovery.md`, spec GTM notes | Drafts under `gtm/<release>/`: release notes and docs, launch plan, landing copy, SEO, emails, social, sales one-pager, objections, call prep, support FAQ and KB articles. Claims must match what was built. Nothing is sent or posted |
+| `/forge:reel` | You want a short vertical reel about the problems, market gaps and what to do in your app's space (gtm profile) | Your notes (`gtm/reels/notes/` or a path), `spec.md`, generic web research | `gtm/reels/<topic>/`: `research.md` (sourced pain points, gaps, what to do), `script.md` (you approve it before rendering), `post.md` draft, and `out/reel.mp4` rendered locally with HyperFrames, −14 LUFS. Search queries never include your app's name or notes. Reel media is never committed, and nothing is posted |
 
 ## Bundled plugins, by profile
 
@@ -227,6 +228,7 @@ These are third-party plugins, copied into `vendor/` and pinned to exact commits
 | `customer-support` | Ticket triage, drafted responses, escalation, knowledge-base articles | Tickets or resolved issues |
 | `marketing` | Content, campaign planning, performance analysis, brand-voice consistency | Brand and channel context |
 | `hermes` | Audience-specific docs generated from a codebase: internal, external and marketing | The codebase |
+| `hyperframes` | Renders HTML and GSAP to video, with local Kokoro voice and whisper captions; used by `/forge:reel`. Telemetry off; upload commands and `media-use` blocked | ffmpeg; Python with `kokoro-onnx` and `soundfile` for voice (checked by `/forge:doctor --profile gtm`) |
 
 ### 3d
 
@@ -291,6 +293,7 @@ Every `/forge:go` push (both cost modes) needs all of these. Thresholds, ignores
 | `spec.md` | The technical record of the whole app. Created by `/forge:spec`, then kept current by every `/forge:go` (features, data, stack, changed decisions) with a `## 14. Change log` |
 | `mockups/ux.html`, `db/schema.md` | New-app track outputs |
 | `gtm/<release>/` | Launch material |
+| `gtm/reels/<topic>/` | Reel research, script and post draft (committable); `video/` and `out/` stay local and gitignored |
 
 ## Repository layout
 

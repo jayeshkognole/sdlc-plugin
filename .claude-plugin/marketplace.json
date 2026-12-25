@@ -5,14 +5,14 @@
   },
   "metadata": {
     "description": "Forge umbrella marketplace: the Forge SDLC + GTM workflow plugin plus pinned, vendored capability plugins grouped into install profiles.",
-    "version": "0.1.16"
+    "version": "0.1.17"
   },
   "plugins": [
     {
       "name": "forge",
       "source": "./plugins/forge",
       "description": "Umbrella spec-driven, test-driven SDLC + GTM workflow: Jira brainstorm, human GO gate, red-green TDD with protected tests, quality and security gates, PRs, an append-only discovery ledger, a Playwright watchdog and launch content. Guardrail hooks enforce a path allowlist and human-only approvals.",
-      "version": "0.1.16",
+      "version": "0.1.17",
       "category": "core",
       "keywords": [
         "profile:core",
@@ -407,6 +407,20 @@
       "homepage": "https://github.com/divyekant/hermes",
       "license": "MIT",
       "version": "1.0.1"
+    },
+    {
+      "name": "hyperframes",
+      "source": "./vendor/hyperframes",
+      "description": "Write HTML, render video. Compositions, GSAP and runtime adapter animations, captions, voiceovers, audio-reactive visuals, and website capture for HyperFrames.",
+      "category": "gtm",
+      "keywords": [
+        "profile:gtm",
+        "vendored",
+        "heygen-com/hyperframes"
+      ],
+      "homepage": "https://github.com/heygen-com/hyperframes",
+      "license": "Apache-2.0",
+      "version": "0.10.66"
     },
     {
       "name": "threejs",
