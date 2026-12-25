@@ -23,6 +23,7 @@ Each vendored folder keeps its upstream LICENSE. Licence notes:
 | marketingskills | [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) | `b985a4d73074` | 2026-12-06 | MIT | marketing-skills (gtm) |
 | knowledge-work-plugins | [anthropics/knowledge-work-plugins](https://github.com/anthropics/knowledge-work-plugins) | `dd766e19e97d` | 2026-12-08 | Apache-2.0 | sales (gtm), customer-support (gtm), marketing (gtm) |
 | hermes | [divyekant/hermes](https://github.com/divyekant/hermes) | `35547826b47c` | 2026-03-10 | MIT | hermes (gtm) |
+| hyperframes | [heygen-com/hyperframes](https://github.com/heygen-com/hyperframes) | `0e5dcb29e142` | 2026-12-23 | Apache-2.0 | hyperframes (gtm) |
 | threejs-skills | [cloudai-x/threejs-skills](https://github.com/cloudai-x/threejs-skills) | `0e181866f095` | 2026-10-19 | MIT | threejs (3d) |
 
 Not vendored on purpose: PentAGI (vxcontrol/pentagi) is a self-hosted application, used optionally by `/forge:secure` against staging you own.

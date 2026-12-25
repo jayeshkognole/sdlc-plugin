@@ -218,6 +218,14 @@
       "plugins": [{ "name": "hermes", "source": ".", "profile": "gtm" }]
     },
     {
+      "name": "hyperframes",
+      "repo": "heygen-com/hyperframes",
+      "ref": "v0.10.66",
+      "license": "Apache-2.0",
+      "include": [".claude-plugin/plugin.json", "plugin.json", "LICENSE", "skills/hyperframes", "skills/hyperframes-cli"],
+      "plugins": [{ "name": "hyperframes", "source": ".", "profile": "gtm" }]
+    },
+    {
       "name": "threejs-skills",
       "repo": "cloudai-x/threejs-skills",
       "ref": "main",
