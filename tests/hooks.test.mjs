@@ -254,7 +254,9 @@ test('reel guard: hyperframes behind other launchers or options', () => {
   const dir = makeProject();
   const t = 'HYPERFRAMES_NO_TELEMETRY=1 ';
   for (const c of ['npx -p hyperframes hyperframes share', 'npm exec hyperframes share', 'pnpm dlx hyperframes publish',
-    'yarn dlx hyperframes cloud', 'bun x hyperframes login', 'hyperframes --cwd x share'])
+    'yarn dlx hyperframes cloud', 'bun x hyperframes login', 'hyperframes --cwd x share',
+    'hyperframes transcribe a.wav --engine heygen', 'hyperframes transcribe a.wav -e heygen', 'hyperframes transcribe a.wav --engine=heygen',
+    'hyperframes tts "hi" --engine heygen'])
     assert.equal(reel(dir, t + c), 'deny', c);
   assert.equal(reel(dir, 'npm exec hyperframes check'), 'deny');
   assert.equal(reel(dir, t + 'npm exec hyperframes check'), 'allow');

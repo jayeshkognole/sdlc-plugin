@@ -110,7 +110,11 @@ export function checkReelGuard(toolName, input, ctx) {
 
     const hf = hyperframesArgs(c.argv);
     if (hf) {
-      const blocked = hf.find((a) => BLOCKED_SUBS.has(a)) ?? (hf.includes('render') && hf.some((a) => a.startsWith('--file-issue')) ? 'render --file-issue' : null);
+      // any cloud engine (e.g. transcribe --engine heygen) sends audio off the machine
+      const cloudEngine = hf.some((a, i) => /^--engine=heygen$/i.test(a) || ((a === '--engine' || a === '-e') && /^heygen$/i.test(hf[i + 1] ?? '')));
+      const blocked = hf.find((a) => BLOCKED_SUBS.has(a))
+        ?? (hf.includes('render') && hf.some((a) => a.startsWith('--file-issue')) ? 'render --file-issue' : null)
+        ?? (cloudEngine ? '--engine heygen' : null);
       if (blocked) return deny(`/forge:reel never uploads or signs in: "hyperframes ${blocked}" is blocked. Reels stay on this machine.`);
       const prefix = c.argv.slice(0, index);
       if (!telemetryExported && !prefix.some((a) => TELEMETRY_OFF.test(a)))
