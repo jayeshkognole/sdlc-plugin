@@ -253,6 +253,14 @@ test('reel guard: hyperframes upload commands are denied', () => {
     assert.equal(pre(dir, 'Bash', { command: `HYPERFRAMES_NO_TELEMETRY=1 ${c}` }), 'deny', c);
 });
 
+test('reel guard: media-use cloud scripts are denied', () => {
+  const dir = makeProject();
+  for (const c of ['node ~/.claude/plugins/hyperframes/skills/media-use/audio/scripts/heygen-tts.mjs "hi"',
+    'HYPERFRAMES_NO_TELEMETRY=1 node skills/media-use/scripts/transcribe.mjs a.wav',
+    'python3 skills/media-use/audio/scripts/lyria-recipe.py'])
+    assert.equal(pre(dir, 'Bash', { command: c }), 'deny', c);
+});
+
 test('reel guard: hyperframes needs telemetry off', () => {
   const dir = makeProject();
   assert.equal(pre(dir, 'Bash', { command: 'npx hyperframes check --json' }), 'deny');

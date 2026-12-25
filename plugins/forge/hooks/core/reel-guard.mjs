@@ -76,6 +76,10 @@ export function checkReelGuard(toolName, input, ctx) {
     const args = c.argv.slice(index + 1);
     if (cmd === 'export' && args.some((a) => TELEMETRY_OFF.test(a))) telemetryExported = true;
 
+    // media-use scripts call HeyGen, Gemini and Openverse: reels use local hyperframes tts/transcribe instead
+    if (c.argv.some((a) => /(^|[\/\\])media-use[\/\\]/.test(a)))
+      return deny('/forge:reel does not use media-use (it sends media to cloud services). Use local `hyperframes tts` and `hyperframes transcribe`.');
+
     const hf = hyperframesArgs(c.argv);
     if (hf) {
       const sub = hf.find((a) => !a.startsWith('-'));
