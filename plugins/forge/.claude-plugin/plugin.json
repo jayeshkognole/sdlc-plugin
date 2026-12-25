@@ -1,6 +1,6 @@
 {
   "name": "forge",
-  "version": "0.1.16",
+  "version": "0.1.17",
   "description": "Umbrella spec-driven, test-driven SDLC + GTM workflow: Jira brainstorm, human GO gate, red-green TDD with protected tests, quality and security gates, PRs, an append-only discovery ledger, a Playwright watchdog and launch content. Guardrail hooks enforce a path allowlist and human-only approvals.",
   "author": { "name": "Forge maintainers" },
   "keywords": ["sdlc", "tdd", "spec-driven", "jira", "playwright", "security", "gtm"]
