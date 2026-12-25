@@ -10,6 +10,7 @@ import { checkTestProtection } from './core/test-protection.mjs';
 import { checkStatusGuard } from './core/status-guard.mjs';
 import { checkRedFirst } from './core/red-first.mjs';
 import { checkGitGuard } from './core/git-guard.mjs';
+import { checkReelGuard } from './core/reel-guard.mjs';
 
 const WT_REF = /(?:^|[\s'"=:])((?:[^\s'"=:;&|()]*\/)?\.forge\/worktrees\/[^/\s'";&|()]+)/g;
 
@@ -45,6 +46,7 @@ export function evaluate(input) {
     checkStatusGuard(toolName, toolInput, ctx),
     checkRedFirst(toolName, toolInput, ctx),
     checkGitGuard(toolName, toolInput, ctx),
+    checkReelGuard(toolName, toolInput, ctx),
   ]);
 }
 

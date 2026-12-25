@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { makeProject, runHook, decisionOf, write, sh, brainstorm, PLUGIN_ROOT } from './helpers.mjs';
 import { verifyGo } from '../plugins/forge/hooks/core/confirm.mjs';
+import { checkReelGuard, isReelMedia } from '../plugins/forge/hooks/core/reel-guard.mjs';
 
 const pre = (cwd, tool_name, tool_input) => decisionOf(runHook('guard.mjs', { cwd, tool_name, tool_input, hook_event_name: 'PreToolUse' }));
 
@@ -193,4 +194,75 @@ test('the verifier bundle and its CI workflow are write-denied to Claude', () =>
   const dir = makeProject();
   assert.equal(pre(dir, 'Write', { file_path: path.join(dir, '.forge/verify/scripts/verify.mjs'), content: 'x' }), 'deny');
   assert.equal(pre(dir, 'Write', { file_path: path.join(dir, '.github/workflows/forge-verify.yml'), content: 'x' }), 'deny');
+});
+
+function reelProject() {
+  const dir = makeProject();
+  // simulate a project initialised before the reel .gitignore lines existed
+  fs.writeFileSync(path.join(dir, '.gitignore'), '');
+  write(dir, 'gtm/reels/gaps/out/reel.mp4', 'x');
+  write(dir, 'gtm/reels/gaps/video/index.html', 'x');
+  write(dir, 'gtm/reels/gaps/research.md', 'x');
+  write(dir, 'gtm/reels/gaps/post.md', 'x');
+  return dir;
+}
+
+test('reel guard: media under gtm/reels never reaches git', () => {
+  const dir = reelProject();
+  assert.equal(pre(dir, 'Bash', { command: 'git add gtm/reels/gaps/out/reel.mp4' }), 'deny');
+  assert.equal(pre(dir, 'Bash', { command: 'git add gtm/reels/gaps/video' }), 'deny');
+  assert.equal(pre(dir, 'Bash', { command: 'git add .' }), 'deny');
+  assert.equal(pre(dir, 'Bash', { command: 'git add -A' }), 'deny');
+  assert.equal(pre(dir, 'Bash', { command: 'git add gtm/reels/gaps/research.md gtm/reels/gaps/post.md' }), 'allow');
+});
+
+// commit cases call the reel guard directly: the git guard also judges the message and branch
+const reel = (dir, command) => checkReelGuard('Bash', { command }, { projectDir: dir }).decision ?? 'allow';
+
+test('reel guard: commit with staged reel media is denied', () => {
+  const dir = reelProject();
+  assert.equal(reel(dir, 'git commit -m "feat(APP-1): x"'), 'allow');
+  sh(dir, 'git', ['add', 'gtm/reels/gaps/research.md']);
+  assert.equal(reel(dir, 'git commit -m "feat(APP-1): x"'), 'allow');
+  sh(dir, 'git', ['add', '-f', 'gtm/reels/gaps/out/reel.mp4']);
+  assert.equal(reel(dir, 'git commit -m "feat(APP-1): x"'), 'deny');
+});
+
+test('reel guard: commit -a with a tracked reel is denied', () => {
+  const dir = reelProject();
+  sh(dir, 'git', ['add', '-f', 'gtm/reels/gaps/out/reel.mp4']);
+  sh(dir, 'git', ['commit', '-q', '--no-verify', '-m', 'seed']);
+  fs.writeFileSync(path.join(dir, 'gtm/reels/gaps/out/reel.mp4'), 'changed');
+  assert.equal(reel(dir, 'git commit -m "feat(APP-1): x"'), 'allow');
+  assert.equal(reel(dir, 'git commit -a -m "feat(APP-1): x"'), 'deny');
+  assert.equal(reel(dir, 'git commit -m "feat(APP-1): x" -- gtm/reels/gaps/out/reel.mp4'), 'deny');
+});
+
+test('reel guard: isReelMedia', () => {
+  for (const p of ['gtm/reels/a/out/reel.mp4', 'gtm/reels/a/video/index.html', 'gtm/reels/a/b.wav', 'gtm/reels/notes/shot.png'])
+    assert.equal(isReelMedia(p), true, p);
+  for (const p of ['gtm/reels/a/research.md', 'gtm/reels/a/post.md', 'gtm/reels/notes/ideas.md', 'src/out/x.mp4', 'gtm/v1/hero.png'])
+    assert.equal(isReelMedia(p), false, p);
+});
+
+test('reel guard: hyperframes upload commands are denied', () => {
+  const dir = makeProject();
+  for (const c of ['npx --yes hyperframes@0.10.66 share', 'hyperframes publish', 'bunx hyperframes cloud deploy',
+    'node skills/hyperframes/scripts/plugin-cli.mjs lambda', 'hyperframes auth', 'hyperframes login', 'hyperframes events',
+    'hyperframes render --file-issue', 'hyperframes cloudrun'])
+    assert.equal(pre(dir, 'Bash', { command: `HYPERFRAMES_NO_TELEMETRY=1 ${c}` }), 'deny', c);
+});
+
+test('reel guard: hyperframes needs telemetry off', () => {
+  const dir = makeProject();
+  assert.equal(pre(dir, 'Bash', { command: 'npx hyperframes check --json' }), 'deny');
+  assert.equal(pre(dir, 'Bash', { command: 'HYPERFRAMES_NO_TELEMETRY=1 npx hyperframes check --json' }), 'allow');
+  assert.equal(pre(dir, 'Bash', { command: 'env HYPERFRAMES_NO_TELEMETRY=1 hyperframes render' }), 'allow');
+  assert.equal(pre(dir, 'Bash', { command: 'export HYPERFRAMES_NO_TELEMETRY=1 && hyperframes render' }), 'allow');
+  assert.equal(pre(dir, 'Bash', { command: 'HYPERFRAMES_NO_TELEMETRY=0 hyperframes render' }), 'deny');
+});
+
+test('reel guard: off in non-Forge projects', () => {
+  const dir = makeProject({ init: false });
+  assert.equal(pre(dir, 'Bash', { command: 'hyperframes share' }), 'allow');
 });
