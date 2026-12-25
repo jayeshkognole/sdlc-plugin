@@ -311,3 +311,11 @@ test('next CLI: reads the local backlog and skips tickets with a branch', () => 
   assert.deepEqual(r.top.map((x) => x.key), ['APP-2', 'APP-1']);
   assert.deepEqual(r.skipped, [{ key: 'APP-3', why: 'already in progress' }]);
 });
+
+test('init adds reel ignores once', () => {
+  const d = makeProject();
+  sh(d, 'node', [path.join(PLUGIN_ROOT, 'scripts/init-project.mjs'), '--project', d, '--quiet']);
+  const lines = fs.readFileSync(path.join(d, '.gitignore'), 'utf8').split('\n');
+  for (const l of ['gtm/reels/**/video/', 'gtm/reels/**/out/'])
+    assert.equal(lines.filter((x) => x === l).length, 1, l);
+});
