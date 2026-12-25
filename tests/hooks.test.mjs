@@ -238,6 +238,28 @@ test('reel guard: commit -a with a tracked reel is denied', () => {
   assert.equal(reel(dir, 'git commit -m "feat(APP-1): x" -- gtm/reels/gaps/out/reel.mp4'), 'deny');
 });
 
+test('reel guard: git -C, -c, cd and subfolder cwd cannot sneak media in', () => {
+  const dir = reelProject();
+  for (const c of ['git -C . add -A', 'git -C gtm add .', 'git -c core.x=y add .', 'cd gtm/reels/gaps && git add out',
+    'git --git-dir=.git --work-tree=. add -A', 'git add GTM/reels/gaps/out/reel.mp4',
+    'git update-index --add gtm/reels/gaps/out/reel.mp4', 'git stash -u', 'git stash push --include-untracked'])
+    assert.equal(reel(dir, c), 'deny', c);
+  const sub = checkReelGuard('Bash', { command: 'git add out/reel.mp4' }, { projectDir: dir, cwd: path.join(dir, 'gtm/reels/gaps') });
+  assert.equal(sub.decision, 'deny');
+  assert.equal(reel(dir, 'git -C gtm/reels/gaps add research.md post.md'), 'allow');
+  assert.equal(reel(dir, 'git stash'), 'allow');
+});
+
+test('reel guard: hyperframes behind other launchers or options', () => {
+  const dir = makeProject();
+  const t = 'HYPERFRAMES_NO_TELEMETRY=1 ';
+  for (const c of ['npx -p hyperframes hyperframes share', 'npm exec hyperframes share', 'pnpm dlx hyperframes publish',
+    'yarn dlx hyperframes cloud', 'bun x hyperframes login', 'hyperframes --cwd x share'])
+    assert.equal(reel(dir, t + c), 'deny', c);
+  assert.equal(reel(dir, 'npm exec hyperframes check'), 'deny');
+  assert.equal(reel(dir, t + 'npm exec hyperframes check'), 'allow');
+});
+
 test('reel guard: isReelMedia', () => {
   for (const p of ['gtm/reels/a/out/reel.mp4', 'gtm/reels/a/video/index.html', 'gtm/reels/a/b.wav', 'gtm/reels/notes/shot.png'])
     assert.equal(isReelMedia(p), true, p);
