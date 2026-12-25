@@ -24,5 +24,8 @@ Reply with only the necessary text, to save tokens. No preamble, recap, filler o
 ## Edit rule (all tools, skills and plugins)
 Change files only with the Edit / Write tools. Use Bash to run commands, never to modify files (no sed -i, heredocs, echo > or scripts that rewrite files). Forge's SessionStart hook injects this same rule into every Forge project session.
 
+## Subagent rule (all tools, skills and plugins)
+Spawn a subagent only when there is independent work that must run in parallel. Sequential or dependent work (reviews, planning, one stage after another) is done in the main session. Forge's SessionStart hook injects this same rule into every Forge project session.
+
 ## Scale rule (all work)
 For every change or decision, assume at least 100,000 (1 lakh) users will use it, many at once: bounded queries, indexes, no N+1, rate limits, timeouts, idempotency, background jobs for slow work, safe migrations, load tests on hot paths. Forge's SessionStart hook injects this same rule into every Forge project session.

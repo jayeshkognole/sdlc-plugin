@@ -164,6 +164,7 @@ test('session start hook reports state only in Forge projects', () => {
   const r = runHook('session-start.mjs', { cwd: dir, hook_event_name: 'SessionStart' });
   assert.match(r.json.hookSpecificOutput.additionalContext, /PROJ-3=draft/);
   assert.match(r.json.hookSpecificOutput.additionalContext, /Edit rule.*only with the Edit \/ Write tools/);
+  assert.match(r.json.hookSpecificOutput.additionalContext, /Subagent rule.*only when there is independent work that must run in parallel/);
   const plain = makeProject({ init: false });
   assert.equal(runHook('session-start.mjs', { cwd: plain }).json, null);
 });
