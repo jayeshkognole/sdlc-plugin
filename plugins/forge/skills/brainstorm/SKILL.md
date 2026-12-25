@@ -9,8 +9,8 @@ description: Analyse one ticket or several together (local backlog APP-12, GitHu
 
 `FORGE` = two folders above this skill's base directory. This skill only analyses and records. No production code, no tests, no branches, no commits: never run `git add` / `git commit`. brainstorm/KEY.md stays uncommitted; /forge:go commits it.
 
-Model: read `models.brainstorm` in `.forge/config.json` (`forge.mjs status --json` shows it as `models`). The interactive Q&A runs in this session's model: if the value is not `inherit` and differs from the current model, say once "brainstorm model is set to X: switch with /model X for best cost" and continue. The Goldfish subagent is spawned with `model` = that value (omit the parameter for `inherit`).
-Effort: `effort.brainstorm` (status shows `effort`). Not `inherit` -> spawn the Goldfish with `effort` = that value, and say once "brainstorm thinking effort is set to X: set it for this session in /model" if the session differs.
+Model: read `models.brainstorm` in `.forge/config.json` (`forge.mjs status --json` shows it as `models`). The interactive Q&A runs in this session's model: if the value is not `inherit` and differs from the current model, say once "brainstorm model is set to X: switch with /model X for best cost" and continue. No subagents are used here (nothing in brainstorm runs in parallel).
+Effort: `effort.brainstorm` (status shows `effort`). Not `inherit` -> say once "brainstorm thinking effort is set to X: set it for this session in /model" if the session differs.
 
 Cost mode: read `cost` in `.forge/config.json` (human-owned). `full` -> also read `references/full.md` (next to this file); its overrides win. `lean` or missing -> this file only.
 
@@ -74,8 +74,8 @@ Stance: never agree by default. Stress-test the ask, including the human's ideas
 - Write `## Hypothesis`: 2-3 sentences (who, what problem, what outcome). Show it and ask: "Is this right? Reply yes, or correct it." Loop until the human agrees. No Goldfish review before that.
 
 ## 6. Goldfish review (one reviewer, one round)
-- Run it per `brainstorm.freshReview` in `.forge/config.json`: `always`; `off`; `auto` (default) = run for features, and for bugs only when they touch more than one module, data, auth or money.
-- Spawn exactly ONE subagent: `forge:goldfish` (Agent tool, subagent_type `forge:goldfish` or `goldfish`). Prompt: only the path `brainstorm/KEY.md`. Do not pass conversation context or your summary: that defeats it. Never run more than one reviewer per round, and never do the review yourself in this context (that is not a Goldfish review); if subagents are unavailable, say so and skip.
+- Subagent rule: a review is not parallel work, so the Goldfish does NOT run by default. Run it only when the human explicitly asks for it in this run (then regardless of `brainstorm.freshReview`); otherwise skip it, write `Goldfish: skipped (no parallel work)` under `## Goldfish review`, and go to step 7.
+- When asked: spawn exactly ONE subagent: `forge:goldfish` (Agent tool, subagent_type `forge:goldfish` or `goldfish`, `model` / `effort` from config unless `inherit`). Prompt: only the path `brainstorm/KEY.md`. Do not pass conversation context or your summary: that defeats it. Never run more than one reviewer per round, and never do the review yourself in this context (that is not a Goldfish review).
 - Record verdict and findings under `## Goldfish review`. Turn each blocker/major finding into a question for the human (back to step 3), one at a time; minor ones: list them and let the human accept or address.
 - Exactly one round per ticket: never rerun the Goldfish. Resolve its findings with the human; the review is done when each finding is answered or accepted.
 

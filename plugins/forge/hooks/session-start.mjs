@@ -25,6 +25,7 @@ try {
         'record every change in brainstorm/KEY.md and discovery.md. Use /forge to find the next step.',
       'Scale rule (applies to every change and every decision): assume at least 100,000 (1 lakh) users will use this, many at once. Bound every list and query, index every filter / sort / join, avoid N+1, add rate limits, timeouts and idempotency, move slow work to background jobs, keep services stateless, make migrations safe online, and test hot paths under load. State the scale assumptions in spec.md or brainstorm/KEY.md.',
       'Edit rule (applies to every tool, skill and plugin): change files only with the Edit / Write tools. Use Bash to run commands, never to modify files (no sed -i, heredocs, echo > or scripts that rewrite files).',
+      'Subagent rule (applies to every tool, skill and plugin): spawn a subagent only when there is independent work that must run in parallel. Sequential, dependent or single-threaded work (reviews, planning, one stage after another) is done in this session, never delegated.',
       'Output rule (applies to every tool, skill and plugin): reply with only the necessary text. No preamble, no recap, no filler, no restating the request, no explaining what you are about to do. Short results, exact paths, commands and numbers only. Elaborate only if asked.',
     ];
     process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: lines.join('\n') } }));
