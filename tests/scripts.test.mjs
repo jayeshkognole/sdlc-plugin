@@ -2,6 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
+import { spawnSync } from 'node:child_process';
+import { findFfmpeg } from '../plugins/forge/scripts/lib/ffmpeg.mjs';
 import { parseDiffAddedLines, parseLcov, changedLineCoverage, strykerScore, mutmutScore } from '../plugins/forge/scripts/gates.mjs';
 import { buildMarketplace } from '../scripts/build-marketplace.mjs';
 import { rank } from '../plugins/forge/scripts/next.mjs';
@@ -310,6 +313,39 @@ test('next CLI: reads the local backlog and skips tickets with a branch', () => 
   const r = JSON.parse(sh(dir, 'node', [path.join(PLUGIN_ROOT, 'scripts/next.mjs'), '--project', dir]).stdout);
   assert.deepEqual(r.top.map((x) => x.key), ['APP-2', 'APP-1']);
   assert.deepEqual(r.skipped, [{ key: 'APP-3', why: 'already in progress' }]);
+});
+
+const ff = (() => { try { return findFfmpeg(); } catch { return null; } })();
+const reelClip = () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'reel-'));
+  const f = path.join(d, 'clip.mp4');
+  sh(d, ff.ffmpeg, ['-v', 'error', '-f', 'lavfi', '-i', 'sine=f=440:d=3', '-f', 'lavfi', '-i', 'color=c=black:s=320x568:d=3',
+    '-shortest', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', f]);
+  return f;
+};
+
+test('reel-loudness normalises to -14 LUFS', { skip: !ff && 'ffmpeg not found' }, () => {
+  const f = reelClip();
+  const r = sh(path.dirname(f), 'node', [path.join(PLUGIN_ROOT, 'scripts/reel-loudness.mjs'), f]);
+  const j = JSON.parse(r.stdout.trim().split('\n').pop());
+  assert.ok(Math.abs(j.out.I + 14) <= 1, `I=${j.out.I}`);
+  assert.ok(j.out.TP <= -1, `TP=${j.out.TP}`);
+  assert.ok(fs.existsSync(j.file));
+});
+
+test('reel-loudness exits 2 without ffmpeg', () => {
+  const r = spawnSync(process.execPath, [path.join(PLUGIN_ROOT, 'scripts/reel-loudness.mjs'), 'x.mp4'], {
+    encoding: 'utf8', env: { PATH: '' },
+  });
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /ffmpeg not found/);
+});
+
+test('reel-frames writes a strip', { skip: !ff && 'ffmpeg not found' }, () => {
+  const f = reelClip();
+  const out = path.join(path.dirname(f), 'strip.jpg');
+  sh(path.dirname(f), 'node', [path.join(PLUGIN_ROOT, 'scripts/reel-frames.mjs'), f, '0.5', '1.5', '2.5', '--out', out]);
+  assert.ok(fs.statSync(out).size > 0);
 });
 
 test('init adds reel ignores once', () => {
