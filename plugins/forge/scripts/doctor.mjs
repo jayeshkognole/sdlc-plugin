@@ -165,6 +165,31 @@ if (has('.forge/allowed-paths')) {
   add('Guard self-test', blocked ? 'pass' : 'fail', blocked ? 'reading .env is denied' : `guard did not deny .env (${selfTest.stderr || selfTest.stdout || 'no output'})`, 'Check node is on PATH for Claude Code');
 }
 
+// --- Reels (gtm profile only; warnings, never failures) -----------------------------
+if (profiles.has('gtm')) {
+  const { findFfmpeg } = await import('./lib/ffmpeg.mjs');
+  try {
+    const f = findFfmpeg();
+    add('ffmpeg', 'pass', `${f.ffmpeg}, ${f.ffprobe}`);
+  } catch (e) {
+    add('ffmpeg', 'warn', `${e.message} (needed by /forge:reel)`, 'brew install ffmpeg, or set HYPERFRAMES_FFMPEG_PATH and HYPERFRAMES_FFPROBE_PATH');
+  }
+  const venv = path.join(os.homedir(), '.cache/forge/reel-venv');
+  const py = process.env.HYPERFRAMES_PYTHON || path.join(venv, 'bin/python');
+  const k = fs.existsSync(py) ? run(py, ['-c', 'import kokoro_onnx, soundfile']) : { ok: false };
+  add('Reel voice (kokoro)', k.ok ? 'pass' : 'warn', k.ok ? `kokoro-onnx and soundfile in ${py}` : 'kokoro-onnx / soundfile not found (needed by hyperframes tts)', `uv venv ${venv} && uv pip install --python ${venv} kokoro-onnx soundfile`);
+  let hf = null;
+  if (claude) {
+    const list = run(claude, ['plugin', 'list', '--json']);
+    try {
+      hf = list.ok ? JSON.parse(list.out).find((p) => String(p.id).startsWith('hyperframes@')) : null;
+    } catch {
+      /* ignore */
+    }
+  }
+  add('HyperFrames', hf ? 'pass' : 'warn', hf ? `${hf.id} ${hf.version ?? ''}`.trim() : 'hyperframes plugin not installed', './install.sh --profile gtm (in the Forge repo)');
+}
+
 // --- Vendored skills (only when running from the Forge repo) ---------------------------
 const repoRoot = path.resolve(PLUGIN_ROOT, '..', '..');
 const manifest = path.join(repoRoot, 'vendor/vendor.json');

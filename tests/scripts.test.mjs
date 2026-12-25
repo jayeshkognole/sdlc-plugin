@@ -348,6 +348,19 @@ test('reel-frames writes a strip', { skip: !ff && 'ffmpeg not found' }, () => {
   assert.ok(fs.statSync(out).size > 0);
 });
 
+test('doctor gtm adds reel checks', () => {
+  const d = makeProject();
+  const doc = (p) => JSON.parse(sh(d, 'node', [path.join(PLUGIN_ROOT, 'scripts/doctor.mjs'), '--project', d, '--profile', p, '--json', '--quick'], { allowFail: true }).stdout);
+  const reelAreas = ['ffmpeg', 'Reel voice (kokoro)', 'HyperFrames'];
+  const gtm = doc('core,gtm').results;
+  for (const a of reelAreas) {
+    const r = gtm.find((x) => x.area === a);
+    assert.ok(r, a);
+    assert.ok(['pass', 'warn'].includes(r.status), `${a}: ${r.status}`);
+  }
+  assert.equal(doc('core').results.filter((x) => reelAreas.includes(x.area)).length, 0);
+});
+
 test('init adds reel ignores once', () => {
   const d = makeProject();
   sh(d, 'node', [path.join(PLUGIN_ROOT, 'scripts/init-project.mjs'), '--project', d, '--quiet']);
