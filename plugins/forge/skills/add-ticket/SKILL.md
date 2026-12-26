@@ -47,7 +47,7 @@ Keep requirements minimal: if an item is "nice to have", move it to "Not to have
 - Ask: "Create this as <type> in <tracker>? (yes / edit)". GitHub and Jira are outward-facing: never create without a yes.
 - local: `node "$FORGE/scripts/forge.mjs" ticket new --title "<title>" --type <bug|feature|chore>` (`FORGE` = two folders above this skill's base directory), then write the description sections into `backlog/<KEY>.md`.
 - github: `gh issue create --title "<title>" --body-file <tmp> --assignee @me`; KEY = `GH-<number>`.
-- jira: reporter/assignee = the current user (`atlassianUserInfo` or `lookupJiraAccountId`); `createJiraIssue` with project, issue type, summary, description, assignee; if the assignee cannot be set on create, `editJiraIssue` right after. Never assign to someone else unless the user names them.
+- jira: reporter/assignee = the current user (`atlassianUserInfo` or `lookupJiraAccountId`); `createJiraIssue` with project, issue type, summary, description, assignee, `labels: ["forge"]` (always; the board filter may depend on it) and `parent` = the epic when one applies (epics are not shown as board cards); if the assignee cannot be set on create, `editJiraIssue` right after. Never assign to someone else unless the user names them.
 - If the tracker is not reachable, print the final title + description in chat and suggest `/forge:doctor`.
 
 ## 4. Report

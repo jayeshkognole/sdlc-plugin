@@ -25,7 +25,7 @@ description: Turn an approved spec.md into an ordered backlog of small, vertical
 ## 4. Create
 - local: `node "$FORGE/scripts/forge.mjs" ticket new --title "..." --type feature --feature F-01 --priority P1 --depends APP-1`, then fill the body sections of `backlog/<KEY>.md`. Change status only with `forge.mjs ticket set KEY <status>`.
 - github: `gh issue create --title "..." --body-file <tmp> --label forge` (key = `GH-<number>`); list them in `backlog/README.md` (key, title, link).
-- jira: `createJiraIssue` as in `/forge:add-ticket` (assigned to the user), one at a time.
+- jira: `createJiraIssue` as in `/forge:add-ticket` (assigned to the user), one at a time. Every issue, epics included, gets `labels: ["forge"]` (the board filter may depend on it). Create one Epic per spec feature group first (`E1 <name>`, ... plus an epic for deferred work), then set each ticket's `parent` to its epic. Epics are not cards on the board: tell the human to use Group -> Epic or the Backlog / Timeline tabs. Team-managed Kanban boards with the Backlog feature on keep API-created issues in the Backlog tab, off the board: tell the human to turn the Backlog feature off (Project settings -> Features) or move them to the board by hand.
 - Commit `docs(backlog): plan from spec` when the user agrees.
 
 ## 5. Next
