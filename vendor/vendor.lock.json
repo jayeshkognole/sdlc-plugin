@@ -152,11 +152,11 @@
   "wshobson-agents": {
     "repo": "wshobson/agents",
     "ref": "main",
-    "commit": "31c8c6b062bfdd68486c5af0792d050ea0157213",
-    "committedAt": "2026-12-08T11:59:09-05:00",
+    "commit": "6bd882757248cbe78282d8625b61fec169bf3045",
+    "committedAt": "2026-12-25T11:04:37-05:00",
     "license": "MIT",
     "detectedLicense": "MIT",
     "files": 60,
-    "syncedAt": "2026-12-08T18:31:09.164Z"
+    "syncedAt": "2026-12-28T15:57:54.993Z"
   }
 }
