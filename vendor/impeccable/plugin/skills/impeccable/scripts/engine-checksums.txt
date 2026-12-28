@@ -2,8 +2,8 @@
 # The launchers, the npm shim, `impeccable install` and scripts/fetch-engine.mjs verify
 # every engine download against this file. Written by
 # `node scripts/check-engine-release.mjs --record` after each engine release.
-0.1.35 impeccable-darwin-arm64 04bf9aec5d6718aac12c67576d693fee6c7e1b72c6fa98248ab27a69c18d1f34
-0.1.35 impeccable-darwin-x64 3bce91eaf57f9a1a6395e745236fe5a3238ba6c122098e5a66bcf2cfd511f7e2
-0.1.35 impeccable-linux-x64 a11f6e63263cb2f8e7500aea6c1f9a46194a7ed305c2c22054f166c019fb8334
-0.1.35 impeccable-linux-arm64 51a8991b6326c714051179a87319061be06a78cfb1952b6fb09fb6793ae35a09
-0.1.35 impeccable-windows-x64.exe e1c43dcb3affab0c6a06e37ecdba4a81f10f05b904ae918164636542901e1bd8
+0.1.56 impeccable-darwin-arm64 585e7a28d3d093aa4ae1c65018a828028821f06c608ca5f3bcaf63968d5adc97
+0.1.56 impeccable-darwin-x64 81b58b22b9f2e056e2661af521f66fd6fdcfd424c6becee425508545e5c5f5e1
+0.1.56 impeccable-linux-x64 b0e021ff30bc3d5d7547c1306a09a7ca20dd8fe4bab3c73b38943167cf98f839
+0.1.56 impeccable-linux-arm64 27acbcafb472b954e551dcfb718fa64f253c1d3c8c462c93f797eec962ac4671
+0.1.56 impeccable-windows-x64.exe e4e6a24e1ee28212904ce37630e154ecae7dda7e464a42ba352d6da18bdef99f
