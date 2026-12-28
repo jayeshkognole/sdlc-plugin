@@ -22,12 +22,12 @@
   "emil-skills": {
     "repo": "emilkowalski/skills",
     "ref": "main",
-    "commit": "f2a50de0df80919bea4a498af1c7d2b38bce5ebf",
-    "committedAt": "2026-12-02T16:34:16+01:00",
+    "commit": "3ee2f065beba5b627beba0217d79d17b9c2a8423",
+    "committedAt": "2026-12-27T00:32:29+01:00",
     "license": "MIT",
     "detectedLicense": "MIT",
-    "files": 12,
-    "syncedAt": "2026-12-11T03:15:55.725Z"
+    "files": 14,
+    "syncedAt": "2026-12-28T15:56:34.123Z"
   },
   "gitguardian-agent-skills": {
     "repo": "GitGuardian/agent-skills",
