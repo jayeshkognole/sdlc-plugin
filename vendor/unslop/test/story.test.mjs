@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -94,4 +94,41 @@ test("a story file that does not exist fails with a clear error, not a stack tra
   assert.equal(result.status, 1);
   assert.match(result.stderr, /no story file at/);
   assert.doesNotMatch(result.stderr, /ENOENT/);
+});
+
+test("an output path in a missing folder gets that folder created", () => {
+  const dir = mkdtempSync(join(tmpdir(), "unslop-story-"));
+  const file = join(dir, "story.html");
+  const outDir = join(dir, "renders", "today");
+  writeFileSync(file, story(goodMeta()));
+  spawnSync(process.execPath, [script, file, join(outDir, "out.mp4")], { encoding: "utf8", timeout: 20_000 });
+  assert.ok(existsSync(outDir), "output folder was not created");
+});
+
+test("a quoted greater-than sign does not end a meta tag", () => {
+  const result = run('<meta data-label="size > 0" name="unslop-steps" content="Spacing"><meta name="unslop-frame" content="0 0 0">');
+  assert.match(result.stderr, FRAME_ERROR);
+});
+
+test("attribute-like text inside a quoted value cannot supply the steps", () => {
+  const result = run(`<meta data-example=' name="unslop-steps" content="Spacing"'><meta name="unslop-frame" content="0 0 0">`);
+  assert.match(result.stderr, STEPS_ERROR);
+});
+
+test("a failed render leaves an existing .story-frames folder intact", () => {
+  const dir = mkdtempSync(join(tmpdir(), "unslop-story-"));
+  const file = join(dir, "story.html");
+  writeFileSync(file, story(goodMeta()));
+  const frames = join(dir, ".story-frames");
+  mkdirSync(frames);
+  const marker = join(frames, "keep.txt");
+  writeFileSync(marker, "another render");
+  // A non-executable file makes browser launch fail before taking screenshots.
+  const result = spawnSync(process.execPath, [script, file, join(dir, "out.mp4")], {
+    encoding: "utf8",
+    env: { ...process.env, CHROME_PATH: file },
+    timeout: 20_000,
+  });
+  assert.equal(result.status, 1, result.stderr);
+  assert.ok(existsSync(marker), "removed a folder that did not belong to this render");
 });
