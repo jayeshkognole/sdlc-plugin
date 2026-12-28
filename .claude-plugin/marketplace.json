@@ -438,17 +438,22 @@
       "skills": [
         "./skills/threejs-animation",
         "./skills/threejs-asset-pipeline",
+        "./skills/threejs-audio",
+        "./skills/threejs-exporters",
         "./skills/threejs-fundamentals",
         "./skills/threejs-geometry",
         "./skills/threejs-interaction",
+        "./skills/threejs-labels",
         "./skills/threejs-lighting",
         "./skills/threejs-loaders",
         "./skills/threejs-materials",
         "./skills/threejs-performance",
+        "./skills/threejs-physics",
         "./skills/threejs-postprocessing",
         "./skills/threejs-react-three-fiber",
         "./skills/threejs-shaders",
-        "./skills/threejs-textures"
+        "./skills/threejs-textures",
+        "./skills/threejs-webxr"
       ]
     }
   ]
